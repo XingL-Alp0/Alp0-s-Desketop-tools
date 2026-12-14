@@ -9,7 +9,7 @@
 Alp0 工具箱是一个本地优先、由 Release 驱动的桌面工具管理器：界面使用 React 19 + TypeScript + Vite，
 桌面外壳使用 Electron 45。工具源和发布流程都在这个仓库里；工具默认从
 [`XingL-Alp0/Alp0-s-Desketop-tools`](https://github.com/XingL-Alp0/Alp0-s-Desketop-tools)
-的 Releases 获取。发布仓库的 Release 列表初始为空，因此「发现工具」为空是预期状态。
+的 Releases 获取。当前已发布两个工具；新安装的应用仍不内置工具，可从「发现工具」同步并安装，或导入本地文件。
 
 ## 功能
 
@@ -212,7 +212,7 @@ apps/desktop/              Electron 主进程、preload 与原生 Release 下载
 packages/tool-core/        平台无关规范层：schema、SemVer、打包、Release 解析、JSON Schema
 scripts/                   校验、构建、发布 CLI
 templates/                 HTML 与 ZIP 工具模板
-tools/                     待发布工具源（初始为空）
+tools/                     工具源（当前：Malody ACC、签到提醒统计）
 docs/                      工具规范、发布流程、架构说明、截图
 .github/workflows/         CI 与手动发布工作流
 ```

@@ -26,7 +26,7 @@ Alp0's tools/
 │  └─ schema/tool.schema.json  由 schema 生成的 JSON Schema
 ├─ scripts/                    校验/构建/发布 CLI
 ├─ templates/                  可复制的工具源模板
-├─ tools/                      待发布工具源（初始为空）
+├─ tools/                      工具源（当前含两个工具）
 ├─ docs/                       规范与流程文档
 └─ .github/workflows/          CI 与手动发布
 ```
