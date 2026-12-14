@@ -1,0 +1,65 @@
+name: Publish tool
+
+on:
+  workflow_dispatch:
+    inputs:
+      tool:
+        description: "tools/ 下的工具目录名（即 manifest.id）"
+        required: true
+        type: string
+      prerelease:
+        description: "标记为预发布"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-tool-${{ inputs.tool }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Check desktop shell syntax
+        run: pnpm syntax:desktop
+
+      - name: Test
+        run: pnpm test
+
+      - name: Publish GitHub Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TOOL_ID: ${{ inputs.tool }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          args=(--tool "$TOOL_ID")
+          if [ "$PRERELEASE" = "true" ]; then
+            args+=(--prerelease)
+          fi
+          pnpm publish:tool -- "${args[@]}"

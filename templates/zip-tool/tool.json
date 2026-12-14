@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "hello-zip",
+  "name": "Hello ZIP",
+  "version": "1.0.0",
+  "format": "zip",
+  "category": "utility",
+  "tags": ["example", "zip", "demo"],
+  "summary": "一个带样式、脚本和本地数据文件的多文件 ZIP 工具模板。",
+  "description": "把 templates/zip-tool 复制为 tools/hello-zip，修改 tool.json 与页面资源后即可发布。页面通过相对路径 fetch 本地 JSON。",
+  "author": "你的名字",
+  "license": "MIT",
+  "entry": "index.html",
+  "minToolboxVersion": "0.1.0",
+  "permissions": []
+}

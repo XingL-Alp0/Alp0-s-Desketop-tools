@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "hello-html",
+  "name": "Hello HTML",
+  "version": "1.0.0",
+  "format": "html",
+  "category": "utility",
+  "tags": ["example", "html", "hello"],
+  "summary": "一个自包含的单文件 HTML 工具模板。",
+  "description": "把 templates/html-tool 复制为 tools/hello-html，修改 tool.json 与 index.html 后即可发布。",
+  "author": "你的名字",
+  "license": "MIT",
+  "entry": "index.html",
+  "minToolboxVersion": "0.1.0",
+  "permissions": []
+}

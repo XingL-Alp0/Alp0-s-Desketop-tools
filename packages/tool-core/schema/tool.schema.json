@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "number",
+      "const": 1,
+      "description": "工具元数据规范版本，目前固定为 1。"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 48,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "全局唯一的工具 ID，小写 kebab-case，例如 json-formatter。发布后不要修改。"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "展示名称。"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\\+([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?$",
+      "description": "语义化版本号（SemVer 2.0.0）。"
+    },
+    "format": {
+      "type": "string",
+      "enum": [
+        "zip",
+        "html"
+      ],
+      "description": "工具包格式。"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "developer",
+        "text",
+        "media",
+        "productivity",
+        "utility",
+        "security",
+        "education",
+        "lifestyle",
+        "other"
+      ],
+      "description": "唯一的工具分类 ID。"
+    },
+    "tags": {
+      "minItems": 1,
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 24,
+        "pattern": "^[\\p{Ll}\\p{Lo}\\p{N}]+(?:-[\\p{Ll}\\p{Lo}\\p{N}]+)*$"
+      },
+      "description": "检索标签，小写字母/数字/中文，用连字符连接，最多 8 个。"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "卡片上展示的一句话简介。"
+    },
+    "description": {
+      "description": "可选的详细说明，纯文本并保留换行。",
+      "type": "string",
+      "maxLength": 4000
+    },
+    "author": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "作者或维护者名称。"
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "许可证标识，例如 MIT、Apache-2.0 或 UNLICENSED。"
+    },
+    "entry": {
+      "type": "string",
+      "maxLength": 240,
+      "pattern": "^(?!\\/)(?!.*\\\\)(?!.*:)(?!.*\\?)(?!.*#)(?!.*\\/\\/)(?!.*\\/$)(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))[^\\u0000-\\u001F]+\\.html$",
+      "description": "HTML 入口文件相对路径，必须以小写 .html 结尾，例如 index.html。"
+    },
+    "minToolboxVersion": {
+      "default": "0.1.0",
+      "description": "能运行该工具的最低工具箱版本。",
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\\+([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?$"
+    },
+    "permissions": {
+      "default": [],
+      "description": "工具需要的可选能力。未声明 network 时，运行时默认阻止工具访问外部网络。",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "network",
+          "downloads",
+          "clipboard-read",
+          "clipboard-write"
+        ]
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "version",
+    "format",
+    "category",
+    "tags",
+    "summary",
+    "author",
+    "license",
+    "entry"
+  ],
+  "additionalProperties": false,
+  "$id": "https://raw.githubusercontent.com/XingL-Alp0/Alp0-s-Desketop-tools/main/packages/tool-core/schema/tool.schema.json",
+  "title": "Alp0 Toolbox Tool Manifest",
+  "description": "Alp0 Toolbox 工具元数据规范 v1。ZIP 工具放在根目录 tool.json，单文件 HTML 工具放在 <script id=\"alp0-tool-manifest\" type=\"application/json\"> 中。"
+}

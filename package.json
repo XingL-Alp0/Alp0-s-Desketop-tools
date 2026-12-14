@@ -1,0 +1,31 @@
+{
+  "name": "alp0-toolbox-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.4.2",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @alp0/toolbox dev",
+    "build": "pnpm --filter @alp0/toolbox build",
+    "preview": "pnpm --filter @alp0/toolbox preview",
+    "desktop": "pnpm build && pnpm --filter @alp0/desktop start",
+    "package:desktop": "pnpm build && node apps/desktop/package.cjs",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck && tsc --noEmit -p tsconfig.scripts.json",
+    "syntax:desktop": "node --check apps/desktop/main.cjs && node --check apps/desktop/preload.cjs && node --check apps/desktop/package.cjs && node --check apps/desktop/start.cjs",
+    "validate:tools": "tsx scripts/build-tools.ts --check",
+    "build:tools": "tsx scripts/build-tools.ts",
+    "publish:tool": "tsx scripts/publish-tool.ts",
+    "schema:generate": "tsx scripts/generate-schema.ts",
+    "check": "pnpm typecheck && pnpm syntax:desktop && pnpm test && pnpm build && pnpm validate:tools"
+  },
+  "devDependencies": {
+    "@alp0/tool-core": "workspace:*",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "~7.0.2"
+  }
+}
