@@ -7,7 +7,15 @@ import {
   type ToolRelease,
 } from "@alp0/tool-core";
 import { downloadReleaseArtifact } from "./file-import";
-import { fetchReleaseAssetBytes, isDesktopRuntime } from "./platform";
+import {
+  deleteDesktopToolData,
+  fetchReleaseAssetBytes,
+  hasNativeToolRuntime,
+  isDesktopRuntime,
+  mountDesktopTool,
+  nativeToolRuntimeUrl,
+} from "./platform";
+import { runtimeSandbox } from "./runtime";
 
 afterEach(() => {
   Reflect.deleteProperty(window, "alp0Desktop");
@@ -120,5 +128,56 @@ describe("release asset platform bridge", () => {
     expect(downloaded.files["index.html"]).toBeInstanceOf(Uint8Array);
     expect(new TextDecoder().decode(downloaded.files["data.json"])).toBe('{"value":42}');
     expect(downloaded.files["tool.json"]).toBeInstanceOf(Uint8Array);
+  });
+});
+
+describe("native tool origin", () => {
+  it("creates a stable per-tool origin and encodes entry paths", () => {
+    expect(nativeToolRuntimeUrl("demo-tool", "app/index.html")).toBe(
+      "app://tool-demo-tool.alp0tool/app/index.html",
+    );
+    expect(nativeToolRuntimeUrl("demo-tool", "pages/my tool.html")).toBe(
+      "app://tool-demo-tool.alp0tool/pages/my%20tool.html",
+    );
+  });
+
+  it("mounts files and permissions through the desktop bridge", async () => {
+    const mountTool = vi.fn(async () => true);
+    window.alp0Desktop = {
+      downloadBytes: async () => new Uint8Array(),
+      mountTool,
+    };
+    expect(hasNativeToolRuntime()).toBe(true);
+
+    const index = new Uint8Array([1, 2, 3]);
+    await mountDesktopTool(
+      "demo-tool",
+      { entry: "index.html", permissions: ["network", "downloads"] },
+      { "index.html": index },
+    );
+    expect(mountTool).toHaveBeenCalledWith({
+      id: "demo-tool",
+      entry: "index.html",
+      permissions: ["network", "downloads"],
+      files: [{ path: "index.html", data: index }],
+    });
+  });
+
+  it("deletes desktop tool data and is a no-op in browser preview", async () => {
+    await expect(deleteDesktopToolData("demo-tool")).resolves.toBeUndefined();
+
+    const deleteTool = vi.fn(async () => true);
+    window.alp0Desktop = {
+      downloadBytes: async () => new Uint8Array(),
+      deleteTool,
+    };
+    await deleteDesktopToolData("demo-tool");
+    expect(deleteTool).toHaveBeenCalledWith("demo-tool");
+  });
+
+  it("only grants allow-same-origin for the isolated desktop origin", () => {
+    expect(runtimeSandbox([], false)).not.toContain("allow-same-origin");
+    expect(runtimeSandbox([], true)).toContain("allow-same-origin");
+    expect(runtimeSandbox(["downloads"], true)).toContain("allow-downloads");
   });
 });

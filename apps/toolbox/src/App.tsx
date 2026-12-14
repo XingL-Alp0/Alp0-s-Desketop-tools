@@ -23,6 +23,7 @@ import {
 } from "./lib/db";
 import { errorMessage } from "./lib/errors";
 import { downloadReleaseArtifact } from "./lib/file-import";
+import { deleteDesktopToolData } from "./lib/platform";
 import { useToasts } from "./lib/toast";
 import { DiscoverPage } from "./pages/DiscoverPage";
 import { InstalledPage } from "./pages/InstalledPage";
@@ -262,12 +263,13 @@ export default function App() {
       return;
     }
     try {
+      await deleteDesktopToolData(tool.id);
       await deleteInstalledTool(tool.id);
       await installed.refresh();
       if (detailTarget?.manifest.id === tool.id) {
         setDetailTarget(null);
       }
-      notify("success", `已移除「${tool.manifest.name}」。`);
+      notify("success", `已移除「${tool.manifest.name}」及其本地数据。`);
     } catch (caught) {
       notify("error", errorMessage(caught));
     } finally {
@@ -277,10 +279,13 @@ export default function App() {
 
   async function handleClearInstalled() {
     try {
+      for (const tool of installed.tools) {
+        await deleteDesktopToolData(tool.id);
+      }
       await clearInstalledTools();
       await installed.refresh();
       setDetailTarget(null);
-      notify("success", "已清空本机安装的工具。");
+      notify("success", "已清空本机安装的工具及其本地数据。");
     } catch (caught) {
       notify("error", errorMessage(caught));
     }

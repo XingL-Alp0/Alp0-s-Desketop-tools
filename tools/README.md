@@ -20,6 +20,9 @@ Copy-Item -Recurse templates/zip-tool tools/my-zip-tool
 
 然后修改 `tools/my-zip-tool/tool.json` 的 `id`、名称、简介、作者、标签与版本，并替换页面内容。
 
+使用 ES module、动态资源或 `localStorage` / `IndexedDB` 的工具请在桌面版中试运行；
+浏览器预览只提供无存储的降级运行时。
+
 常用命令：
 
 ```powershell

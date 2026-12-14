@@ -11,6 +11,11 @@ import type { InstalledTool } from "../types";
 import { getInstalledToolFiles } from "../lib/db";
 import { errorMessage } from "../lib/errors";
 import { mimeTypeForPath } from "../lib/mime";
+import {
+  hasNativeToolRuntime,
+  mountDesktopTool,
+  nativeToolRuntimeUrl,
+} from "../lib/platform";
 import { runtimeAllow, runtimeSandbox } from "../lib/runtime";
 import { buildRuntimeDocument } from "../lib/runtime-document";
 import {
@@ -40,6 +45,7 @@ export function ToolRuntimePage({
   const [error, setError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [frameLoaded, setFrameLoaded] = useState(false);
+  const [nativeMode, setNativeMode] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const filesRef = useRef<Record<string, Uint8Array> | null>(null);
@@ -53,10 +59,12 @@ export function ToolRuntimePage({
       }
       const request = event.data;
       const files = filesRef.current;
-      const bytes =
-        files && Object.prototype.hasOwnProperty.call(files, request.path)
-          ? files[request.path]
-          : undefined;
+      if (!files) {
+        return;
+      }
+      const bytes = Object.prototype.hasOwnProperty.call(files, request.path)
+        ? files[request.path]
+        : undefined;
       const response: ToolBridgeReadFileResponse = bytes
         ? {
             channel: TOOL_BRIDGE_CHANNEL,
@@ -93,6 +101,7 @@ export function ToolRuntimePage({
     setWarnings([]);
     setFrameUrl("");
     setFrameLoaded(false);
+    setNativeMode(false);
     filesRef.current = null;
 
     void (async () => {
@@ -104,6 +113,17 @@ export function ToolRuntimePage({
         if (!files) {
           throw new Error("工具文件不存在，请重新安装该工具。");
         }
+        if (hasNativeToolRuntime()) {
+          await mountDesktopTool(tool.id, tool.manifest, files);
+          if (cancelled) {
+            return;
+          }
+          setNativeMode(true);
+          setFrameUrl(nativeToolRuntimeUrl(tool.id, tool.manifest.entry));
+          setPhase("ready");
+          return;
+        }
+
         filesRef.current = files;
         const documentResult = buildRuntimeDocument(tool.manifest, files);
         if (cancelled) {
@@ -163,7 +183,7 @@ export function ToolRuntimePage({
 
   const manifest = tool.manifest;
   const category = getToolCategory(manifest.category);
-  const sandbox = runtimeSandbox(manifest.permissions);
+  const sandbox = runtimeSandbox(manifest.permissions, nativeMode);
   const allow = runtimeAllow(manifest.permissions);
   const preparing = phase === "preparing";
 
@@ -247,7 +267,7 @@ export function ToolRuntimePage({
             {frameUrl ? (
               <iframe
                 ref={iframeRef}
-                key={frameUrl}
+                key={`${reloadKey}:${frameUrl}`}
                 className={`runtime-iframe${frameLoaded ? " is-ready" : ""}`}
                 src={frameUrl}
                 title={`${manifest.name} 工具`}

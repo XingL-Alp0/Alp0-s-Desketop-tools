@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import type { AppConfig } from "../lib/config";
 import { formatRelativeTime } from "../lib/format";
+import { isDesktopRuntime } from "../lib/platform";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { GitHubMark } from "../components/GitHubMark";
 import { Spinner } from "../components/Spinner";
@@ -277,7 +278,7 @@ export function SettingsPage({
             </span>
             <div>
               <h2>本地数据</h2>
-              <p>已安装的工具保存在当前浏览器的 IndexedDB 中。</p>
+              <p>已安装工具保存在 IndexedDB；桌面版工具另有自己的独立存储。</p>
             </div>
           </div>
 
@@ -286,8 +287,8 @@ export function SettingsPage({
             <span>个工具安装在本机</span>
           </div>
           <p className="settings-copy">
-            清理浏览器站点数据会同时移除这些工具。移除工具不会影响 GitHub
-            Release，也不会删除你最初导入的文件。
+            移除或清空工具会删除其文件、运行时镜像与工具自己的本地存储。清理应用站点数据会同时移除这些工具，
+            但不会影响 GitHub Release，也不会删除你最初导入的文件。
           </p>
           <div className="panel-actions">
             <button
@@ -329,14 +330,16 @@ export function SettingsPage({
           </div>
           <div className="about-fact">
             <span>本地运行时</span>
-            <strong>IndexedDB + 隔离 iframe</strong>
+            <strong>
+              {isDesktopRuntime() ? "独立工具源 + 隔离 iframe" : "Blob 文档 + 隔离 iframe"}
+            </strong>
           </div>
         </div>
 
         <p className="settings-copy">
           工具以 ZIP 或单文件 HTML 分发，在隔离沙箱中运行。核心包（<code>@alp0/tool-core</code>
           ）负责元数据、版本、打包与 Release 协议，不依赖浏览器 DOM，后续可供移动端外壳或桌面容器复用。
-          桌面版通过 Electron 主进程下载 Release 资产，规避浏览器的跨域限制。
+          桌面版通过 Electron 主进程下载 Release 资产，并为每个工具提供独立源以支持原生模块、动态资源与隔离存储。
         </p>
 
         <div className="settings-links">
@@ -380,10 +383,10 @@ export function SettingsPage({
         </div>
       </section>
 
-      <ConfirmDialog
-        open={confirmClearInstalled}
-        title="清空全部已安装工具？"
-        description={`将从此设备删除 ${installedCount} 个工具及其文件，不会删除 GitHub Release 或你最初导入的源文件。`}
+    <ConfirmDialog
+      open={confirmClearInstalled}
+      title="清空全部已安装工具？"
+      description={`将从此设备删除 ${installedCount} 个工具、其文件与本地存储，不会删除 GitHub Release 或你最初导入的源文件。`}
         confirmLabel="清空工具"
         busy={clearingInstalled}
         onCancel={() => setConfirmClearInstalled(false)}

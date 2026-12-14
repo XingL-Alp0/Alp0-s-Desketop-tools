@@ -1,7 +1,22 @@
+import type { ToolManifest } from "@alp0/tool-core";
 import { errorMessage } from "./errors";
+
+export interface ToolMountFile {
+  path: string;
+  data: Uint8Array;
+}
+
+export interface ToolMountPayload {
+  id: string;
+  entry: string;
+  permissions: string[];
+  files: ToolMountFile[];
+}
 
 interface DesktopBridge {
   downloadBytes(url: string): Promise<unknown>;
+  mountTool?(payload: ToolMountPayload): Promise<unknown>;
+  deleteTool?(toolId: string): Promise<unknown>;
 }
 
 declare global {
@@ -12,6 +27,61 @@ declare global {
 
 export function isDesktopRuntime(): boolean {
   return typeof window !== "undefined" && Boolean(window.alp0Desktop);
+}
+
+export function hasNativeToolRuntime(): boolean {
+  return typeof window !== "undefined" && typeof window.alp0Desktop?.mountTool === "function";
+}
+
+/**
+ * Each tool gets a stable origin of its own. The Electron protocol handler
+ * serves package files from this origin, and Chromium gives it real Web Storage
+ * and IndexedDB while keeping it cross-origin from the toolbox application.
+ * The host format must stay in sync with apps/desktop/main.cjs.
+ */
+export function nativeToolRuntimeUrl(toolId: string, entry: string): string {
+  const encodedEntry = entry
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
+  return `app://tool-${toolId}.alp0tool/${encodedEntry}`;
+}
+
+export async function mountDesktopTool(
+  toolId: string,
+  manifest: Pick<ToolManifest, "entry" | "permissions">,
+  files: Record<string, Uint8Array>,
+): Promise<void> {
+  const bridge = typeof window !== "undefined" ? window.alp0Desktop : undefined;
+  if (!bridge?.mountTool) {
+    throw new Error("当前桌面版不支持原生工具运行时，请更新应用。");
+  }
+  try {
+    await bridge.mountTool({
+      id: toolId,
+      entry: manifest.entry,
+      permissions: [...manifest.permissions],
+      files: Object.entries(files).map(([path, data]) => ({ path, data })),
+    });
+  } catch (error) {
+    throw new Error(errorMessage(error));
+  }
+}
+
+/**
+ * Removes the mounted package and clears the tool's own origin storage. A no-op
+ * in the browser preview, where no native tool runtime exists.
+ */
+export async function deleteDesktopToolData(toolId: string): Promise<void> {
+  const bridge = typeof window !== "undefined" ? window.alp0Desktop : undefined;
+  if (!bridge?.deleteTool) {
+    return;
+  }
+  try {
+    await bridge.deleteTool(toolId);
+  } catch (error) {
+    throw new Error(errorMessage(error));
+  }
 }
 
 function normalizeBinary(value: unknown): Uint8Array {

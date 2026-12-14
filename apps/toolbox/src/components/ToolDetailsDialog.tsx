@@ -149,7 +149,9 @@ export function ToolDetailsDialog({
       <div className="sandbox-note">
         <ShieldCheck size={18} aria-hidden="true" />
         <p>
-          工具在隔离的浏览器沙箱中运行，不能读取工具箱或其他工具的本地数据。未声明网络权限时，运行时会禁止页面内的网络请求与远程资源加载。
+          工具在隔离沙箱中运行，不能读取工具箱或其他工具的本地数据。桌面版为每个工具提供独立源，支持原生模块、动态资源和
+          localStorage / IndexedDB，并在移除工具时清理其存储；浏览器预览仍使用无存储的静态降级模式。
+          未声明网络权限时，运行时禁止页面内的网络请求与远程资源加载。
         </p>
       </div>
     </Modal>

@@ -78,8 +78,8 @@ export function DiscoverPage({
     <div className="notice notice--info">
       <Info size={18} aria-hidden="true" />
       <p>
-        当前是浏览器预览模式。受 GitHub 跨域策略限制，下载 Release 工具需使用桌面版（
-        <code>pnpm desktop</code>）；本地导入与沙箱运行仍可使用。
+        当前是浏览器预览模式。受 GitHub 跨域与浏览器沙箱限制，Release 下载、动态资源和本地存储需使用桌面版（
+        <code>pnpm desktop</code>）；浏览器中仍可使用本地导入与静态降级运行。
       </p>
     </div>
   );

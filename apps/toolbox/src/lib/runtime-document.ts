@@ -178,7 +178,7 @@ function warnAboutModuleImports(
         continue;
       }
       warnings.add(
-        `模块脚本「${filePath}」引用了「${specifier}」；当前运行时只支持单文件模块脚本，不会解析相对或裸模块依赖。`,
+        `模块脚本「${filePath}」引用了「${specifier}」；浏览器预览的降级运行时只支持单文件模块脚本，不会解析相对或裸模块依赖。桌面版支持完整 ES module。`,
       );
     }
   }

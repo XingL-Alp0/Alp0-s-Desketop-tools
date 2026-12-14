@@ -10,5 +10,7 @@ const isMainFrame =
 if (isMainFrame) {
   contextBridge.exposeInMainWorld("alp0Desktop", {
     downloadBytes: (url) => ipcRenderer.invoke("alp0:download-release-asset", url),
+    mountTool: (payload) => ipcRenderer.invoke("alp0:mount-tool", payload),
+    deleteTool: (toolId) => ipcRenderer.invoke("alp0:delete-tool", toolId),
   });
 }

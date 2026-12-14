@@ -135,39 +135,76 @@ manifest 中；`tags` 字段则提供工具级的检索标签。
 
 | 权限 | 运行时行为 |
 | --- | --- |
-| `network` | 允许工具发起外部网络请求、加载远程资源。未声明时，运行时会注入 CSP `connect-src 'none'` 并禁止远程脚本/样式/图片/字体/媒体。 |
+| `network` | 允许工具发起外部网络请求、加载远程资源。未声明时，桌面版通过响应头 CSP、浏览器预览通过 `<head>` CSP 禁止外部连接和远程脚本/样式/图片/字体/媒体。 |
 | `downloads` | 给 iframe 增加 `allow-downloads`，允许工具触发文件下载。 |
 | `clipboard-read` | 给 iframe 增加 clipboard-read 权限策略，允许在浏览器许可下读取剪贴板。 |
 | `clipboard-write` | 给 iframe 增加 clipboard-write 权限策略，允许在浏览器许可下写入剪贴板。 |
 
 权限是工具对用户的能力声明，不是操作系统级沙箱：
 
-- 未声明 `network` 时，CSP 会阻止 `fetch` / XHR / WebSocket / EventSource 等网络 API 以及远程资源加载。
-  包内文件的相对 `fetch` 由本地 bridge 提供，不经过网络。
+- 未声明 `network` 时，CSP 会阻止 `fetch` / XHR / WebSocket / EventSource 等外部网络 API 以及远程资源加载。
+  桌面版允许工具从自身源读取包内文件（包括 `fetch`、XHR、动态加载）；浏览器预览通过本地 bridge 提供包内
+  文件的相对 `fetch`。两者都不经过外部网络。
 - CSP 不能可移植地禁止页面导航本身。工具可以把自身 iframe 导航到外部 URL（其中可能携带数据）。
   因此仍应只运行可信来源的工具；导入本地工具前请自行确认其代码。
-- 工具运行在 `sandbox` iframe 中，没有 `allow-same-origin`，文档源为 opaque origin：它不能访问工具箱的
-  IndexedDB、`localStorage`、DOM 或父窗口的 cookie；打开新窗口、顶层导航、访问同源数据都被禁止。
-- 运行时会移除工具自带的 CSP / `<base>` / 无网络时的 meta refresh，由运行时接管资源策略。
+- 工具始终运行在 `sandbox` iframe 中，没有 `allow-popups` 或顶层导航权限。
+  - **桌面版**的 iframe 带 `allow-same-origin`，但工具位于独立源 `app://tool-<id>.alp0tool`，与工具箱的
+    `app://bundle` 跨源。工具可以访问自己的源、自己的 localStorage/sessionStorage/IndexedDB，不能访问工具箱或
+    其他工具的 IndexedDB、`localStorage`、DOM 或父窗口。
+  - **浏览器预览**的 iframe 没有 `allow-same-origin`，文档源为 opaque origin，因此不能访问工具箱的数据，
+    也没有自己的持久化存储。
+- 浏览器预览运行时会移除工具自带的 CSP / `<base>` / 无网络时的 meta refresh；桌面版直接提供原始文件，
+  保留工具自身的 CSP / `<base>`，在未声明 `network` 时额外叠加主进程下发的响应头 CSP。
 
-## 6. 运行时限制
+## 6. 运行时模型与限制
 
-为了让同一个工具包在网页与未来的移动端 WebView 中保持可移植，运行时把工具在打开时整理成一个自包含文档
-（HTML）并放入沙箱 iframe。工具应遵循以下建议：
+### 6.1 桌面版（完整能力）
 
-- 把第三方依赖打包进脚本；不要依赖运行时解析相对 ES module import、bare import、动态 import。
-  模块脚本中的相对 import 会在“运行提示”中给出警告，但不会被执行器修复。
-- 不要依赖 `localStorage`、`sessionStorage`、cookie、IndexedDB、Cache Storage、Service Worker。
-  这些 API 在 opaque origin 中不可用。
-- 不要依赖 `XMLHttpRequest` 读取包内文件；请使用 `fetch("./path")`。
-  包内 `fetch` 支持 GET/HEAD 和字符串相对路径（或 `new URL` 解析出的同源 `https://alp0.local/...` 路径）。
-- 不要通过动态创建 `<script>` / `<link>` / `<img>` 加载包内文件；图片、脚本、样式和 CSS 资源应在 HTML/CSS 中静态引用，
-  或通过 `fetch` 读取数据后自行处理。
-- 不要使用 `document.currentScript.src`、`import.meta.url`、绝对路径 URL、Web Worker 文件 URL 或内嵌 iframe 加载包内页面。
-- 打开工具时 `file://` 没有意义：项目已由运行时整理为内存文档；所有工具都在浏览器中打开，无需安装后端。
+桌面版为每个工具提供独立源，并直接提供包内原始文件，因此工具按标准 Web 方式编写即可：
 
-如果工具确实需要浏览器高级 API 或大量动态资源，建议把它做成一个独立 Web 应用，再由工具箱通过发布渠道收录；
-或者等待后续版本的原生能力桥（规划中）。
+- 相对路径按工具源 `app://tool-<id>.alp0tool` 解析，入口 HTML 保持原样；CSS/JS/图片/字体/媒体可以使用相对路径或
+  以工具源为根的路径。
+- 支持 ES module、相对路径的静态/动态 import、`import.meta.url`、import maps；bare import 请使用 import map
+  或预先打包。
+- 支持 `fetch`、`XMLHttpRequest`、动态创建 `<script>` / `<link>` / `<img>`、Web Worker、包内 iframe 子页面。
+- 支持 `localStorage`、`sessionStorage`、`IndexedDB`，数据按工具源隔离并持久化。工具更新保留数据；
+  移除工具或清空工具时会清理该工具的文件镜像与源存储。
+- 不支持 `app://` 自定义源的 cookie 持久化；Service Worker 暂未启用（避免工具更新后被旧 Service Worker
+  提供缓存内容）。需要持久化的场景请使用 localStorage / IndexedDB。
+- 工具仍不能读取工具箱或其他工具的数据；需要外部网络的工具必须声明 `network` 权限。
+
+### 6.2 浏览器预览（降级）
+
+浏览器预览（`pnpm dev` / `pnpm preview`）把工具整理成一个 opaque origin 的自包含 HTML 文档，能力受限：
+
+- 支持静态引用的样式、脚本、图片、音频/视频、`srcset`、CSS `url()` 与 `@import`；
+  相对 `fetch("./path")` 通过本地 bridge 读取包内文件（GET/HEAD）。
+- 不支持相对 ES module import、动态 import、`XMLHttpRequest` 读取包内文件、动态插入的本地脚本/样式/图片、
+  Web Worker、包内 iframe、Service Worker、`localStorage`、`IndexedDB`、`document.cookie` 等 API。
+- 不能直接下载 Release 资产；完整能力请使用桌面版。
+
+如果工具需要动态资源或本地存储，应按桌面版运行时编写，并在规范中记录其 `minToolboxVersion`。
+同一个工具若还希望兼容浏览器预览，应把可选能力做成渐进增强，或提供不依赖这些能力的降级界面。
+
+### 6.3 工具作者示例
+
+桌面版不需要任何专用的存储 bridge，工具直接使用标准 Web API：
+
+```js
+// index.html: <script type="module" src="./app.js"></script>
+import { format } from "./format.js";
+
+const data = await (await fetch("./data.json")).json();
+const text = format(data);
+
+localStorage.setItem("last-result", text);
+document.querySelector("#output").textContent = text;
+
+// 较大的数据可以放进 IndexedDB；也可以动态 import("./history.js") 或创建 Worker。
+```
+
+工具不要把 `window.alp0Desktop` 当作工具 API：该对象只存在于工具箱顶层页面，工具 iframe 中不会暴露；
+包内文件和存储都应通过标准的 `fetch` / XHR、DOM API 与 Web Storage / IndexedDB 使用。
 
 ## 7. Release 约定
 

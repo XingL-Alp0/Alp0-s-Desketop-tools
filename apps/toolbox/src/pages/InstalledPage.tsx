@@ -120,7 +120,7 @@ export function InstalledPage({
         note={
           <>
             <ShieldCheck size={16} aria-hidden="true" />
-            <span>工具在隔离沙箱中运行，无法访问工具箱的本地数据。</span>
+            <span>工具在隔离沙箱中运行，无法访问工具箱的本地数据；桌面版中每个工具拥有自己的独立存储。</span>
           </>
         }
       />
@@ -174,8 +174,8 @@ export function InstalledPage({
 
       <ConfirmDialog
         open={pendingRemove !== null}
-        title="移除工具"
-        description={`将从此设备移除「${pendingRemove?.manifest.name ?? ""}」。工具仍保留在原始 Release 或本地文件中，可以随时重新安装或导入。`}
+      title="移除工具"
+      description={`将从此设备移除「${pendingRemove?.manifest.name ?? ""}」及其本地存储。工具仍保留在原始 Release 或本地文件中，可以随时重新安装或导入。`}
         confirmLabel="移除工具"
         onCancel={() => setPendingRemove(null)}
         onConfirm={() => {

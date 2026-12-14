@@ -1,10 +1,23 @@
 /**
- * Tools run in a sandboxed iframe with an opaque origin. The runtime document
- * is built by lib/runtime-document.ts and injected into that iframe as a blob.
- * No same-origin privilege, popups or top navigation are granted.
+ * Tools always run in a sandboxed iframe.
+ *
+ * - Browser preview: the tool document is a blob built by runtime-document.ts
+ *   and must stay in an opaque origin, so no allow-same-origin.
+ * - Desktop: the tool is served from its own origin (app://tool-<id>.alp0tool),
+ *   which is cross-origin from the toolbox UI. allow-same-origin only grants
+ *   access to that isolated tool origin (native modules, fetch, storage),
+ *   never to the toolbox origin.
+ *
+ * Neither mode gets allow-popups or top-navigation.
  */
-export function runtimeSandbox(permissions: readonly string[]): string {
+export function runtimeSandbox(
+  permissions: readonly string[],
+  nativeOrigin = false,
+): string {
   const flags = ["allow-scripts", "allow-forms", "allow-modals"];
+  if (nativeOrigin) {
+    flags.push("allow-same-origin");
+  }
   if (permissions.includes("downloads")) {
     flags.push("allow-downloads");
   }

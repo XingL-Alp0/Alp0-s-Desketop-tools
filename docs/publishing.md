@@ -31,6 +31,7 @@ Copy-Item -Recurse templates/html-tool tools/my-html-tool
 - 每次发布使用新的 `version`（SemVer）。
 
 编辑 `tool.json`，参照 [工具规范](./tool-spec.md) 填写分类、标签、简介、作者、许可证、入口与权限。
+如果工具使用 ES module、动态资源和 localStorage / IndexedDB，请在桌面版验证；这些能力不属于浏览器预览的降级运行时。
 
 ## 3. 本地校验和试运行
 
