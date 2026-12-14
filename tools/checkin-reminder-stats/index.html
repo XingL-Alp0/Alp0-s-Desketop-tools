@@ -1,0 +1,1409 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>签到提醒统计</title>
+<style>
+  :root {
+    --bg: #f2f5fb;
+    --panel: rgba(255, 255, 255, .9);
+    --panel-solid: #ffffff;
+    --field: #f8faff;
+    --hover: #f6f9ff;
+    --ink: #101828;
+    --muted: #667085;
+    --faint: #98a2b3;
+    --line: #e3e8f2;
+    --accent: #2563eb;
+    --accent-strong: #1d4ed8;
+    --accent-soft: #e8efff;
+    --on-accent: #ffffff;
+    --green: #059669;
+    --green-soft: #e8f7f1;
+    --amber: #b45309;
+    --amber-soft: #fff3d6;
+    --shadow: 0 18px 50px rgba(16, 24, 40, .08);
+    --radius: 18px;
+    --mono: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1120;
+      --panel: rgba(17, 24, 39, .88);
+      --panel-solid: #111827;
+      --field: #0d1526;
+      --hover: #151f33;
+      --ink: #e5e7eb;
+      --muted: #94a3b8;
+      --faint: #64748b;
+      --line: #243049;
+      --accent: #60a5fa;
+      --accent-strong: #93c5fd;
+      --accent-soft: rgba(30, 58, 138, .38);
+      --on-accent: #07101f;
+      --green: #34d399;
+      --green-soft: rgba(6, 78, 59, .4);
+      --amber: #fbbf24;
+      --amber-soft: rgba(120, 53, 15, .4);
+      --shadow: 0 18px 50px rgba(0, 0, 0, .3);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  body {
+    min-height: 100vh;
+    margin: 0;
+    padding: clamp(20px, 3.6vw, 44px) clamp(14px, 4vw, 56px) 30px;
+    color: var(--ink);
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    background:
+      radial-gradient(900px 520px at -10% -10%, rgba(37, 99, 235, .16), transparent 60%),
+      radial-gradient(760px 440px at 108% -5%, rgba(5, 150, 105, .13), transparent 55%),
+      var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app { max-width: 1200px; margin: 0 auto; }
+
+  .hero {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+
+  .brand { display: flex; align-items: flex-start; gap: 16px; }
+
+  .logo {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    color: #fff;
+    font: 700 24px/1 var(--mono);
+    background: linear-gradient(135deg, #2563eb, #0ea5e9 55%, #10b981);
+    box-shadow: 0 10px 24px rgba(37, 99, 235, .28);
+  }
+
+  .eyebrow {
+    margin: 0 0 8px;
+    color: var(--accent);
+    font: 600 10px/1 var(--mono);
+    letter-spacing: .18em;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(25px, 3.2vw, 34px);
+    line-height: 1.15;
+    letter-spacing: -.02em;
+  }
+
+  .sub {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+
+  .sub code,
+  .empty code,
+  .footnote code {
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font-family: var(--mono);
+    font-size: .92em;
+  }
+
+  .privacy {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--panel);
+    box-shadow: var(--shadow);
+    white-space: nowrap;
+  }
+
+  .privacy .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 0 4px var(--green-soft);
+  }
+
+  .privacy strong { display: block; font-size: 12px; font-weight: 600; }
+  .privacy small { display: block; margin-top: 1px; color: var(--muted); font-size: 11px; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .panel {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(14px);
+  }
+
+  .input-panel { padding: 20px; }
+  .result-panel { display: flex; flex-direction: column; min-height: 460px; padding: 20px; }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .panel-head h2,
+  .result-head h2 {
+    margin: 0;
+    font-size: 15px;
+    letter-spacing: .01em;
+  }
+
+  .hint {
+    padding: 4px 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--field);
+    color: var(--muted);
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  textarea {
+    display: block;
+    width: 100%;
+    min-height: 272px;
+    padding: 14px 16px;
+    resize: vertical;
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    outline: none;
+    background: var(--field);
+    color: var(--ink);
+    font: 14.5px/1.8 inherit;
+    transition: border-color .15s, box-shadow .15s;
+  }
+
+  textarea::placeholder { color: var(--faint); }
+
+  textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 4px;
+    color: var(--muted);
+    font-size: 12.5px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .option input {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  button {
+    padding: 9px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel-solid);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s, transform .15s, box-shadow .15s;
+  }
+
+  button:hover { border-color: var(--faint); }
+
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  button:disabled { opacity: .45; cursor: not-allowed; }
+
+  button.primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+    box-shadow: 0 8px 18px rgba(37, 99, 235, .22);
+  }
+
+  button.primary:hover {
+    border-color: var(--accent-strong);
+    background: var(--accent-strong);
+  }
+
+  button.quiet { background: transparent; }
+  button.quiet:hover { background: var(--hover); }
+
+  .kbd-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    color: var(--faint);
+    font-size: 10.5px;
+  }
+
+  kbd {
+    padding: 2px 5px;
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: var(--field);
+    color: var(--muted);
+    font: 500 9.5px/1.4 var(--mono);
+  }
+
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    45% { transform: scale(.96); }
+    100% { transform: scale(1); }
+  }
+
+  .pulse { animation: pulse .25s ease; }
+
+  .preview {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+  }
+
+  .preview summary {
+    color: var(--muted);
+    font-size: 12.5px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .preview summary:hover { color: var(--ink); }
+  .preview-count { color: var(--faint); }
+
+  .preview-list {
+    display: grid;
+    gap: 6px;
+    max-height: 230px;
+    margin-top: 10px;
+    padding-right: 2px;
+    overflow: auto;
+  }
+
+  .msg-line {
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--field);
+    font-size: 12.5px;
+    line-height: 1.75;
+    word-break: break-word;
+  }
+
+  .msg-no {
+    margin-right: 7px;
+    color: var(--faint);
+    font: 600 10px/1 var(--mono);
+  }
+
+  mark.mention {
+    padding: 1px 3px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font-weight: 600;
+  }
+
+  .no-mention { color: var(--muted); }
+  .preview-note { margin: 4px 0 0; color: var(--faint); font-size: 11.5px; }
+
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .stat {
+    padding: 11px 14px 10px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--field);
+  }
+
+  .stat-label {
+    display: block;
+    margin-bottom: 3px;
+    color: var(--muted);
+    font-size: 11.5px;
+  }
+
+  .stat-value {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    margin: 0;
+  }
+
+  .stat-value strong {
+    font-size: 25px;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.02em;
+  }
+
+  .stat-value small { color: var(--faint); font-size: 11px; }
+  #statMentions { color: var(--accent); }
+  #statPeople { color: var(--green); }
+
+  .result-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .chip {
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .search { position: relative; margin-left: auto; }
+
+  .search input {
+    width: 180px;
+    max-width: 42vw;
+    padding: 7px 11px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    outline: none;
+    background: var(--field);
+    color: var(--ink);
+    font: inherit;
+    font-size: 12.5px;
+  }
+
+  .search input::placeholder { color: var(--faint); }
+
+  .table-wrap {
+    flex: 1;
+    max-height: 430px;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--panel-solid);
+  }
+
+  table {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel-solid);
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  thead th.col-rank { width: 46px; padding: 10px 0 10px 14px; }
+
+  .sort-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-align: inherit;
+  }
+
+  .sort-btn:hover { background: var(--hover); color: var(--ink); }
+
+  .arrow { color: var(--faint); font-size: 10px; }
+  th[aria-sort="ascending"] .arrow,
+  th[aria-sort="descending"] .arrow { color: var(--accent); }
+  th[aria-sort="ascending"] .sort-btn,
+  th[aria-sort="descending"] .sort-btn { color: var(--ink); }
+
+  th.col-num { text-align: right; }
+  th.col-num .sort-btn { justify-content: flex-end; }
+  th.col-share { padding: 10px 12px; }
+
+  tbody td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--hover); }
+
+  .mono {
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: -.01em;
+    white-space: nowrap;
+  }
+
+  .name-cell {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .name-main { font-weight: 500; }
+
+  .variants {
+    margin-left: 4px;
+    padding: 1px 4px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--faint);
+    font-size: 10px;
+    vertical-align: 1px;
+  }
+
+  .num-cell {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .num-cell strong { font-size: 14px; }
+  .num-cell .total { color: var(--faint); font-size: 11px; font-weight: 400; }
+
+  .rank {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--field);
+    color: var(--muted);
+    font: 600 10.5px/1 var(--mono);
+  }
+
+  .rank.top-1 { border-color: transparent; background: var(--amber-soft); color: var(--amber); }
+  .rank.top-2 { border-color: transparent; background: var(--accent-soft); color: var(--accent); }
+  .rank.top-3 { border-color: transparent; background: var(--green-soft); color: var(--green); }
+
+  .share-cell { min-width: 120px; }
+
+  .share {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .share-track {
+    flex: 1;
+    min-width: 48px;
+    height: 5px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--accent-soft);
+  }
+
+  .share-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+  }
+
+  .share-num {
+    flex: 0 0 auto;
+    width: 36px;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 290px;
+    padding: 48px 24px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .empty-mark {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 14px;
+    border-radius: 16px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font: 700 22px/1 var(--mono);
+  }
+
+  .empty h3 {
+    margin: 0 0 6px;
+    color: var(--ink);
+    font-size: 14.5px;
+    font-weight: 600;
+  }
+
+  .empty p {
+    margin: 0 0 14px;
+    font-size: 12.5px;
+    line-height: 1.7;
+  }
+
+  .link-btn {
+    padding: 4px;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font-size: 12.5px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .link-btn:hover { background: transparent; color: var(--accent-strong); }
+
+  .result-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .sort-tip { color: var(--faint); font-size: 11px; }
+  .result-actions { display: flex; gap: 8px; }
+  .result-actions button { padding: 7px 12px; font-size: 12px; }
+
+  .footnote {
+    max-width: 1200px;
+    margin: 18px auto 0;
+    color: var(--faint);
+    font-size: 11.5px;
+    line-height: 1.9;
+  }
+
+  .footnote b { color: var(--muted); font-weight: 600; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    z-index: 50;
+    padding: 9px 16px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--panel-solid);
+    font-size: 12.5px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .22);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 12px);
+    transition: opacity .2s ease, transform .2s ease;
+  }
+
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; }
+    .result-panel { min-height: 0; }
+    .preview-list { max-height: 180px; }
+  }
+
+  @media (max-width: 640px) {
+    body { padding: 18px 12px 24px; }
+    .hero { flex-direction: column; margin-bottom: 18px; }
+    .brand { gap: 12px; }
+    .logo { width: 44px; height: 44px; border-radius: 13px; font-size: 20px; }
+    .privacy { align-self: stretch; justify-content: center; }
+    .summary { gap: 8px; }
+    .stat { padding: 9px 10px; }
+    .stat-value strong { font-size: 21px; }
+    .result-head { flex-wrap: wrap; }
+    .search { width: 100%; margin-left: 0; margin-top: 2px; }
+    .search input { width: 100%; max-width: none; }
+    .result-foot { flex-direction: column; align-items: stretch; }
+    .result-actions { justify-content: flex-end; }
+    .kbd-group { display: none; }
+    textarea, .search input { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header class="hero">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">@</div>
+        <div>
+          <p class="eyebrow">SIGN-IN MENTION COUNTER</p>
+          <h1>签到提醒统计</h1>
+          <p class="sub">粘贴含 <code>@工号</code> 的消息，看看每个人被提醒了几次。</p>
+        </div>
+      </div>
+      <div class="privacy">
+        <span class="dot" aria-hidden="true"></span>
+        <div>
+          <strong>纯本地运行</strong>
+          <small>内容不会上传</small>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel input-panel" aria-labelledby="inputTitle">
+        <div class="panel-head">
+          <h2 id="inputTitle">消息内容</h2>
+          <span class="hint" id="msgHint">每行一条消息</span>
+        </div>
+
+        <label class="sr-only" for="input">消息内容</label>
+        <textarea id="input" spellcheck="false" placeholder="例如：@0112601632谢xx @0112601622张三 @0112601624李四 请完成签到"></textarea>
+
+        <label class="option">
+          <input type="checkbox" id="dedupe">
+          <span>同一条消息内重复 @ 只算 1 次</span>
+        </label>
+
+        <div class="actions">
+          <button type="button" class="primary" id="countBtn">统计</button>
+          <button type="button" id="sampleBtn">填入示例</button>
+          <button type="button" class="quiet" id="clearBtn">清空</button>
+          <span class="kbd-group" aria-hidden="true"><kbd>Ctrl</kbd><span>+</span><kbd>Enter</kbd></span>
+        </div>
+
+        <details class="preview" id="previewDetails">
+          <summary>解析预览 <span class="preview-count" id="previewCount"></span></summary>
+          <div class="preview-list" id="previewList"></div>
+        </details>
+      </section>
+
+      <section class="panel result-panel" aria-labelledby="resultTitle">
+        <div class="summary" aria-live="polite">
+          <div class="stat">
+            <span class="stat-label">消息</span>
+            <p class="stat-value"><strong id="statMsgs">0</strong><small>条</small></p>
+          </div>
+          <div class="stat">
+            <span class="stat-label">总提及</span>
+            <p class="stat-value"><strong id="statMentions">0</strong><small>次</small></p>
+          </div>
+          <div class="stat">
+            <span class="stat-label">人数</span>
+            <p class="stat-value"><strong id="statPeople">0</strong><small>人</small></p>
+          </div>
+        </div>
+
+        <div class="result-head">
+          <h2 id="resultTitle">统计结果</h2>
+          <span class="chip" id="peopleChip">0 人</span>
+          <label class="search">
+            <span class="sr-only">搜索工号或姓名</span>
+            <input type="search" id="search" placeholder="搜索工号或姓名" autocomplete="off">
+          </label>
+        </div>
+
+        <div class="table-wrap">
+          <table id="resultTable">
+            <caption class="sr-only">每个人被提及的次数统计</caption>
+            <thead>
+              <tr>
+                <th class="col-rank" scope="col">#</th>
+                <th scope="col" data-sort="id"><button type="button" class="sort-btn">工号<span class="arrow">↕</span></button></th>
+                <th scope="col" data-sort="name"><button type="button" class="sort-btn">姓名<span class="arrow">↕</span></button></th>
+                <th scope="col" class="col-num" data-sort="count"><button type="button" class="sort-btn">次数<span class="arrow">↕</span></button></th>
+                <th scope="col" class="col-num" data-sort="messages"><button type="button" class="sort-btn">出现消息<span class="arrow">↕</span></button></th>
+                <th class="col-share" scope="col">占比</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+
+          <div class="empty" id="empty">
+            <div class="empty-mark" aria-hidden="true">@</div>
+            <h3 id="emptyTitle">粘贴消息后自动统计</h3>
+            <p id="emptyText">每行一条消息，识别 <code>@工号姓名</code> 格式</p>
+            <button type="button" class="link-btn" id="emptySampleBtn">填入一段示例</button>
+          </div>
+        </div>
+
+        <div class="result-foot">
+          <span class="sort-tip">点击表头切换排序</span>
+          <div class="result-actions">
+            <button type="button" id="copyBtn" disabled>复制表格</button>
+            <button type="button" id="csvBtn" disabled>导出 CSV</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <p class="footnote">
+      识别规则：<b>@</b> + 5 位以上数字工号，后面紧跟的姓名可选，同一工号视为同一人。每行按一条消息统计，空行忽略；所有计算都在浏览器本地完成。
+    </p>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const STORAGE_KEY = 'signin-mention-counter:v1';
+    const PREVIEW_LIMIT = 80;
+    const SAMPLE = [
+      '@0112601632谢xx @0112601622张三 @0112601624李四 请完成签到',
+      '@0112601632谢xx @0112601624李四 请完成签到',
+      '@0112601624李四 @0112601622张三 @0112601632谢xx @0112601624李四 请完成签到'
+    ].join('\n');
+
+    const MENTION_RE = /[@＠][ \t]*(\d{5,})([^\s@＠,，.。!！?？;；:：、()（）\[\]【】<>《》"'“”‘’\/\\|]*)/g;
+
+    const $ = (id) => document.getElementById(id);
+    const textInput = $('input');
+    const dedupeInput = $('dedupe');
+    const msgHint = $('msgHint');
+    const countBtn = $('countBtn');
+    const sampleBtn = $('sampleBtn');
+    const clearBtn = $('clearBtn');
+    const previewDetails = $('previewDetails');
+    const previewCount = $('previewCount');
+    const previewList = $('previewList');
+    const statMsgs = $('statMsgs');
+    const statMentions = $('statMentions');
+    const statPeople = $('statPeople');
+    const peopleChip = $('peopleChip');
+    const searchInput = $('search');
+    const resultTable = $('resultTable');
+    const tbody = $('tbody');
+    const emptyBox = $('empty');
+    const emptyTitle = $('emptyTitle');
+    const emptyText = $('emptyText');
+    const emptySampleBtn = $('emptySampleBtn');
+    const copyBtn = $('copyBtn');
+    const csvBtn = $('csvBtn');
+    const toastEl = $('toast');
+
+    const state = {
+      messages: [],
+      people: [],
+      totalMentions: 0,
+      visibleRows: [],
+      sortKey: 'count',
+      sortDir: 'desc',
+      query: ''
+    };
+
+    function cleanName(value) {
+      return value
+        .replace(/^[\s·._-]+/u, '')
+        .replace(/[\s·._-]+$/u, '');
+    }
+
+    function pickName(person) {
+      let best = '';
+      let bestCount = -1;
+      for (const [name, count] of person.names) {
+        if (count > bestCount) {
+          best = name;
+          bestCount = count;
+        }
+      }
+      return best;
+    }
+
+    function parseInput(text, dedupe) {
+      const messages = [];
+      const people = new Map();
+
+      for (const rawLine of text.split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line) continue;
+
+        const msgIndex = messages.length;
+        const mentions = [];
+        const seen = new Set();
+        let match;
+
+        MENTION_RE.lastIndex = 0;
+        while ((match = MENTION_RE.exec(line)) !== null) {
+          const id = match[1];
+          const name = cleanName(match[2]);
+          mentions.push({
+            id,
+            name,
+            index: match.index,
+            length: match[0].length
+          });
+
+          let person = people.get(id);
+          if (!person) {
+            person = {
+              id,
+              names: new Map(),
+              count: 0,
+              messages: new Set()
+            };
+            people.set(id, person);
+          }
+
+          if (name) {
+            person.names.set(name, (person.names.get(name) || 0) + 1);
+          }
+
+          if (dedupe && seen.has(id)) continue;
+          seen.add(id);
+          person.count += 1;
+          person.messages.add(msgIndex);
+        }
+
+        messages.push({ raw: line, mentions });
+      }
+
+      const list = [...people.values()];
+      const totalMentions = list.reduce((sum, person) => sum + person.count, 0);
+      return { messages, people: list, totalMentions };
+    }
+
+    function update() {
+      const parsed = parseInput(textInput.value, dedupeInput.checked);
+
+      state.messages = parsed.messages;
+      state.people = parsed.people;
+      state.totalMentions = parsed.totalMentions;
+
+      for (const person of state.people) {
+        person.displayName = pickName(person);
+      }
+
+      statMsgs.textContent = state.messages.length.toLocaleString('zh-CN');
+      statMentions.textContent = state.totalMentions.toLocaleString('zh-CN');
+      statPeople.textContent = state.people.length.toLocaleString('zh-CN');
+      msgHint.textContent = state.messages.length
+        ? `${state.messages.length.toLocaleString('zh-CN')} 条消息`
+        : '每行一条消息';
+
+      renderTable();
+      renderPreview();
+      save();
+    }
+
+    function sortRows(rows) {
+      const direction = state.sortDir === 'asc' ? 1 : -1;
+      const key = state.sortKey;
+
+      rows.sort((a, b) => {
+        let diff = 0;
+
+        if (key === 'count') {
+          diff = a.count - b.count;
+        } else if (key === 'messages') {
+          diff = a.messages.size - b.messages.size;
+        } else if (key === 'id') {
+          diff = a.id.localeCompare(b.id, 'zh-CN', { numeric: true });
+        } else if (key === 'name') {
+          diff = (a.displayName || '').localeCompare(b.displayName || '', 'zh-CN');
+        }
+
+        if (diff !== 0) return diff * direction;
+        return b.count - a.count || a.id.localeCompare(b.id, 'zh-CN', { numeric: true });
+      });
+    }
+
+    function filteredRows() {
+      const query = state.query.trim().toLowerCase();
+      let rows = state.people.slice();
+
+      if (query) {
+        rows = rows.filter((person) => {
+          const names = [...person.names.keys()].join(' ').toLowerCase();
+          return person.id.includes(query) || names.includes(query);
+        });
+      }
+
+      sortRows(rows);
+      return rows;
+    }
+
+    function syncSortHeaders() {
+      document.querySelectorAll('th[data-sort]').forEach((th) => {
+        const active = th.dataset.sort === state.sortKey;
+        th.setAttribute('aria-sort', active
+          ? (state.sortDir === 'asc' ? 'ascending' : 'descending')
+          : 'none');
+
+        const arrow = th.querySelector('.arrow');
+        if (arrow) {
+          arrow.textContent = active
+            ? (state.sortDir === 'asc' ? '↑' : '↓')
+            : '↕';
+        }
+      });
+    }
+
+    function renderTable() {
+      const rows = filteredRows();
+      state.visibleRows = rows;
+      peopleChip.textContent = `${state.people.length.toLocaleString('zh-CN')} 人`;
+      syncSortHeaders();
+      tbody.replaceChildren();
+
+      if (!rows.length) {
+        resultTable.hidden = true;
+        emptyBox.hidden = false;
+        copyBtn.disabled = true;
+        csvBtn.disabled = true;
+        emptySampleBtn.hidden = false;
+
+        if (!state.messages.length) {
+          emptyTitle.textContent = '粘贴消息后自动统计';
+          emptyText.textContent = '每行一条消息，识别 @工号姓名 格式';
+        } else if (!state.people.length) {
+          emptyTitle.textContent = '没有识别到 @工号';
+          emptyText.textContent = '确认消息里有类似 @0112601632谢xx 的内容';
+        } else {
+          emptyTitle.textContent = '没有匹配的人';
+          emptyText.textContent = '换一个关键词，或清空搜索再试';
+          emptySampleBtn.hidden = true;
+        }
+        return;
+      }
+
+      resultTable.hidden = false;
+      emptyBox.hidden = true;
+      copyBtn.disabled = false;
+      csvBtn.disabled = false;
+
+      const showRankStyles = state.sortKey === 'count'
+        && state.sortDir === 'desc'
+        && !state.query.trim();
+      const fragment = document.createDocumentFragment();
+
+      rows.forEach((person, index) => {
+        const tr = document.createElement('tr');
+
+        const rankCell = document.createElement('td');
+        const rank = document.createElement('span');
+        rank.className = 'rank';
+        if (showRankStyles && index < 3) {
+          rank.classList.add(`top-${index + 1}`);
+        }
+        rank.textContent = String(index + 1);
+        rankCell.append(rank);
+        tr.append(rankCell);
+
+        const idCell = document.createElement('td');
+        idCell.className = 'mono';
+        idCell.textContent = person.id;
+        tr.append(idCell);
+
+        const nameCell = document.createElement('td');
+        nameCell.className = 'name-cell';
+        const nameMain = document.createElement('span');
+        nameMain.className = 'name-main';
+        nameMain.textContent = person.displayName || '（未署名）';
+        nameCell.append(nameMain);
+
+        if (person.names.size > 1) {
+          const variants = document.createElement('span');
+          variants.className = 'variants';
+          variants.textContent = '多种写法';
+          variants.title = `姓名写法：${[...person.names.keys()].join(' / ')}`;
+          nameCell.append(' ', variants);
+        }
+        if (person.displayName) nameCell.title = person.displayName;
+        tr.append(nameCell);
+
+        const countCell = document.createElement('td');
+        countCell.className = 'num-cell';
+        const countStrong = document.createElement('strong');
+        countStrong.textContent = String(person.count);
+        countCell.append(countStrong);
+        tr.append(countCell);
+
+        const msgCell = document.createElement('td');
+        msgCell.className = 'num-cell';
+        msgCell.append(document.createTextNode(String(person.messages.size)));
+        const total = document.createElement('span');
+        total.className = 'total';
+        total.textContent = ` / ${state.messages.length}`;
+        msgCell.append(total);
+        msgCell.title = [...person.messages]
+          .map((msgIndex) => `第 ${msgIndex + 1} 条`)
+          .join('、');
+        tr.append(msgCell);
+
+        const sharePercent = state.totalMentions
+          ? (person.count / state.totalMentions) * 100
+          : 0;
+        const shareCell = document.createElement('td');
+        shareCell.className = 'share-cell';
+        const share = document.createElement('div');
+        share.className = 'share';
+        const track = document.createElement('div');
+        track.className = 'share-track';
+        const fill = document.createElement('div');
+        fill.className = 'share-fill';
+        fill.style.width = `${Math.min(100, Math.max(2, sharePercent))}%`;
+        track.append(fill);
+        const shareNum = document.createElement('span');
+        shareNum.className = 'share-num';
+        shareNum.textContent = `${sharePercent.toFixed(1).replace(/\.0$/, '')}%`;
+        share.append(track, shareNum);
+        shareCell.append(share);
+        tr.append(shareCell);
+
+        fragment.append(tr);
+      });
+
+      tbody.append(fragment);
+    }
+
+    function renderPreview() {
+      const count = state.messages.length;
+      previewCount.textContent = count ? `· ${count.toLocaleString('zh-CN')} 条` : '';
+
+      if (!previewDetails.open) return;
+      previewList.replaceChildren();
+
+      if (!count) {
+        const note = document.createElement('p');
+        note.className = 'preview-note';
+        note.textContent = '还没有消息。';
+        previewList.append(note);
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+
+      state.messages.slice(0, PREVIEW_LIMIT).forEach((message, index) => {
+        const line = document.createElement('div');
+        line.className = 'msg-line';
+        if (!message.mentions.length) line.classList.add('no-mention');
+
+        const number = document.createElement('span');
+        number.className = 'msg-no';
+        number.textContent = String(index + 1).padStart(2, '0');
+        line.append(number);
+
+        let cursor = 0;
+        for (const mention of message.mentions) {
+          if (mention.index > cursor) {
+            line.append(document.createTextNode(message.raw.slice(cursor, mention.index)));
+          }
+
+          const mark = document.createElement('mark');
+          mark.className = 'mention';
+          mark.textContent = message.raw.slice(mention.index, mention.index + mention.length);
+          mark.title = mention.name ? `${mention.id} · ${mention.name}` : mention.id;
+          line.append(mark);
+          cursor = mention.index + mention.length;
+        }
+
+        if (cursor < message.raw.length) {
+          line.append(document.createTextNode(message.raw.slice(cursor)));
+        }
+
+        fragment.append(line);
+      });
+
+      previewList.append(fragment);
+
+      if (count > PREVIEW_LIMIT) {
+        const note = document.createElement('p');
+        note.className = 'preview-note';
+        note.textContent = `仅显示前 ${PREVIEW_LIMIT} 条，共 ${count} 条。`;
+        previewList.append(note);
+      }
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          text: textInput.value,
+          dedupe: dedupeInput.checked
+        }));
+      } catch (_) {
+        /* 本地存储不可用时忽略 */
+      }
+    }
+
+    function bump(element) {
+      element.classList.remove('pulse');
+      void element.offsetWidth;
+      element.classList.add('pulse');
+    }
+
+    let toastTimer;
+    function toast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    function fillSample() {
+      textInput.value = SAMPLE;
+      update();
+      textInput.focus();
+      toast('已填入示例，可直接修改或清空');
+    }
+
+    function clearAll() {
+      textInput.value = '';
+      state.query = '';
+      searchInput.value = '';
+      update();
+      textInput.focus();
+      toast('已清空');
+    }
+
+    function copyFallback(text) {
+      const helper = document.createElement('textarea');
+      helper.value = text;
+      helper.setAttribute('readonly', '');
+      helper.style.position = 'fixed';
+      helper.style.top = '-1000px';
+      helper.style.opacity = '0';
+      document.body.append(helper);
+      helper.select();
+
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (_) {
+        ok = false;
+      }
+      helper.remove();
+      return ok;
+    }
+
+    async function copyResults() {
+      const rows = state.visibleRows;
+      if (!rows.length) {
+        toast('没有可复制的结果');
+        return;
+      }
+
+      const lines = [['工号', '姓名', '次数', '出现消息数'].join('\t')];
+      for (const person of rows) {
+        lines.push([
+          person.id,
+          person.displayName || '',
+          person.count,
+          person.messages.size
+        ].join('\t'));
+      }
+      const text = lines.join('\n');
+
+      let ok = false;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        }
+      } catch (_) {
+        ok = false;
+      }
+      if (!ok) ok = copyFallback(text);
+
+      toast(ok ? `已复制 ${rows.length} 行结果` : '复制失败，请手动选择表格');
+    }
+
+    function csvCell(value) {
+      const text = String(value);
+      return /[",\r\n]/.test(text)
+        ? `"${text.replace(/"/g, '""')}"`
+        : text;
+    }
+
+    function exportCsv() {
+      const rows = state.visibleRows;
+      if (!rows.length) {
+        toast('没有可导出的结果');
+        return;
+      }
+
+      const lines = [['排名', '工号', '姓名', '出现次数', '出现消息数'].join(',')];
+      rows.forEach((person, index) => {
+        const csvId = person.id.startsWith('0') ? `="${person.id}"` : person.id;
+        lines.push([
+          index + 1,
+          csvId,
+          person.displayName || '',
+          person.count,
+          person.messages.size
+        ].map(csvCell).join(','));
+      });
+
+      const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], {
+        type: 'text/csv;charset=utf-8'
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const now = new Date();
+      const pad = (value) => String(value).padStart(2, '0');
+      link.href = url;
+      link.download = `签到统计-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}.csv`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('已导出 CSV');
+    }
+
+    let debounceTimer;
+    textInput.addEventListener('input', () => {
+      const lineCount = textInput.value
+        .split(/\r?\n/)
+        .filter((line) => line.trim())
+        .length;
+      msgHint.textContent = lineCount
+        ? `${lineCount.toLocaleString('zh-CN')} 条消息`
+        : '每行一条消息';
+
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(update, 140);
+    });
+
+    dedupeInput.addEventListener('change', update);
+
+    countBtn.addEventListener('click', () => {
+      if (!textInput.value.trim()) {
+        toast('先粘贴几条消息');
+        textInput.focus();
+        return;
+      }
+      update();
+      bump(countBtn);
+    });
+
+    sampleBtn.addEventListener('click', fillSample);
+    emptySampleBtn.addEventListener('click', fillSample);
+    clearBtn.addEventListener('click', clearAll);
+    copyBtn.addEventListener('click', copyResults);
+    csvBtn.addEventListener('click', exportCsv);
+
+    searchInput.addEventListener('input', () => {
+      state.query = searchInput.value;
+      renderTable();
+    });
+
+    document.querySelectorAll('th[data-sort] .sort-btn').forEach((button) => {
+      button.addEventListener('click', () => {
+        const th = button.closest('th');
+        const key = th.dataset.sort;
+
+        if (state.sortKey === key) {
+          state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          state.sortKey = key;
+          state.sortDir = (key === 'count' || key === 'messages') ? 'desc' : 'asc';
+        }
+
+        renderTable();
+      });
+    });
+
+    previewDetails.addEventListener('toggle', renderPreview);
+
+    document.addEventListener('keydown', (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+        event.preventDefault();
+        update();
+        bump(countBtn);
+      }
+    });
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (saved && typeof saved.text === 'string') {
+        textInput.value = saved.text;
+        dedupeInput.checked = Boolean(saved.dedupe);
+      }
+    } catch (_) {
+      /* 忽略损坏的本地数据 */
+    }
+
+    update();
+  })();
+  </script>
+</body>
+</html>

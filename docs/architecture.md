@@ -292,7 +292,7 @@ sequenceDiagram
   - `pnpm syntax:desktop`：检查 Electron 主进程/preload/打包脚本语法；
   - `pnpm test`：核心包 + 应用单测；
   - `pnpm build`：生产构建；
-  - `pnpm validate:tools`：没有工具时成功并提示为空。
+  - `pnpm validate:tools`：校验并构建 `tools/` 中的全部工具源。
 - 开发时浏览器端验证（Edge Chromium + Playwright）覆盖：导入 ZIP/HTML、缺少元数据补全、本地 fetch bridge、
   iframe 隔离与 CSP、Release 安装/更新（目录 API 与资产均使用路由模拟）；
 - Electron 桌面端验证：真实公开 GitHub Release 资产下载、preload 边界、独立工具源、ES module 与动态 import、

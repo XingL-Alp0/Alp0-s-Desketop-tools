@@ -1,0 +1,2527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#070a13">
+  <meta name="description" content="Malody 4K V3 段位 ACC 计算器：支持由累计 ACC 反推四首单曲 ACC，也支持由四首单曲 ACC 累加整段累计 ACC，按物量加权并判断 C 判过段线。">
+  <title>Malody 4K V3 段位 ACC 计算器</title>
+  <style>
+    :root {
+      --bg: #070a13;
+      --panel: rgba(15, 22, 38, .78);
+      --line: rgba(255, 255, 255, .08);
+      --line-strong: rgba(255, 255, 255, .15);
+      --text: #f0f4ff;
+      --muted: #96a2bb;
+      --dim: #71809b;
+      --violet: #8d7fff;
+      --mint: #5fe4bd;
+      --pass: #45e39c;
+      --fail: #ff8297;
+      --warn: #ffce73;
+      --mono: "Cascadia Code", "SF Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    }
+
+    @property --deg {
+      syntax: "<angle>";
+      inherits: false;
+      initial-value: 0deg;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      color-scheme: dark;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.5;
+      background:
+        radial-gradient(1100px 600px at 8% -10%, rgba(124, 100, 255, .26), transparent 62%),
+        radial-gradient(900px 520px at 100% 0%, rgba(64, 224, 180, .15), transparent 58%),
+        radial-gradient(800px 500px at 50% 110%, rgba(255, 126, 150, .07), transparent 62%),
+        var(--bg);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, .022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, .022) 1px, transparent 1px);
+      background-size: 64px 64px;
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .85), transparent 80%);
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .85), transparent 80%);
+    }
+
+    ::selection {
+      background: rgba(141, 127, 255, .38);
+      color: #fff;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      color: inherit;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    button:focus-visible,
+    summary:focus-visible {
+      outline: 2px solid #86ecd4;
+      outline-offset: 3px;
+    }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      width: min(1280px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 30px 0 36px;
+    }
+
+    /* ------------------------------------------------------------
+       Hero
+    ------------------------------------------------------------ */
+    .hero {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 36px;
+      padding: 16px 2px 30px;
+    }
+
+    .hero-copy {
+      min-width: 0;
+      max-width: 780px;
+    }
+
+    .brand-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border: 1px solid rgba(141, 127, 255, .22);
+      border-radius: 999px;
+      background: rgba(141, 127, 255, .09);
+      color: #d7dcff;
+      font-family: var(--mono);
+      font-size: .65rem;
+      letter-spacing: .14em;
+    }
+
+    .brand-pill i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--mint);
+      animation: pulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(95, 228, 189, .34); }
+      50% { box-shadow: 0 0 0 5px rgba(95, 228, 189, 0); }
+    }
+
+    .brand-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--dim);
+      font-size: .7rem;
+    }
+
+    .brand-note::before {
+      content: "";
+      width: 1px;
+      height: 12px;
+      background: var(--line-strong);
+    }
+
+    .hero h1 {
+      margin: 15px 0 12px;
+      color: #f6f8ff;
+      font-size: clamp(2.4rem, 4.6vw, 3.85rem);
+      font-weight: 800;
+      line-height: 1.04;
+      letter-spacing: -.055em;
+    }
+
+    .grad {
+      background: linear-gradient(100deg, #c8bdff 0%, #8d7fff 38%, #5fe4bd 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-desc {
+      max-width: 640px;
+      color: #a0acc4;
+      font-size: .94rem;
+      line-height: 1.78;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(108px, 1fr));
+      flex: 0 0 260px;
+      gap: 9px;
+    }
+
+    .stat {
+      min-width: 0;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015));
+    }
+
+    .stat strong {
+      display: block;
+      color: #f5f7ff;
+      font-family: var(--mono);
+      font-size: 1.38rem;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -.04em;
+      white-space: nowrap;
+    }
+
+    .stat strong small {
+      margin-left: 1px;
+      color: var(--muted);
+      font-size: .7em;
+      font-weight: 600;
+      letter-spacing: 0;
+    }
+
+    .stat span {
+      display: block;
+      margin-top: 6px;
+      color: var(--dim);
+      font-size: .67rem;
+      white-space: nowrap;
+    }
+
+    /* ------------------------------------------------------------
+       Layout & panels
+    ------------------------------------------------------------ */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.42fr) minmax(335px, .78fr);
+      align-items: start;
+      gap: 18px;
+    }
+
+    .stack {
+      display: grid;
+      align-content: start;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .panel {
+      position: relative;
+      min-width: 0;
+      padding: 22px 24px;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(19, 27, 46, .86), rgba(11, 16, 29, .9));
+      box-shadow: 0 24px 70px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .045);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .section-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: .62rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .section-label > span:first-child {
+      display: inline-grid;
+      place-items: center;
+      min-width: 24px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 6px;
+      background: rgba(141, 127, 255, .14);
+      color: #cfc6ff;
+      font-size: .6rem;
+      letter-spacing: .06em;
+    }
+
+    .panel-head h2,
+    .result-head h2 {
+      margin-top: 5px;
+      color: #f3f6ff;
+      font-size: 1.12rem;
+      font-weight: 700;
+      line-height: 1.35;
+      letter-spacing: -.01em;
+    }
+
+    .rule-pill {
+      display: inline-flex;
+      align-items: center;
+      flex: 0 0 auto;
+      gap: 7px;
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .035);
+      color: var(--muted);
+      font-size: .7rem;
+      white-space: nowrap;
+    }
+
+    .rule-pill i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--pass);
+      box-shadow: 0 0 10px rgba(69, 227, 156, .8);
+    }
+
+    .rule-pill b {
+      color: #e3ebff;
+      font-family: var(--mono);
+      font-weight: 600;
+    }
+
+    .head-actions {
+      display: flex;
+      flex: 0 0 auto;
+      gap: 7px;
+    }
+
+    .mini-btn {
+      min-height: 32px;
+      padding: 6px 11px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, .035);
+      color: #c3cee3;
+      font-size: .72rem;
+      line-height: 1;
+      cursor: pointer;
+      transition: border-color .16s ease, background .16s ease, color .16s ease, transform .16s ease;
+    }
+
+    .mini-btn:hover {
+      border-color: var(--line-strong);
+      background: rgba(255, 255, 255, .07);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+      margin-bottom: 14px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, .025);
+    }
+
+    .mode-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: .76rem;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+      transition: border-color .16s ease, background .16s ease, color .16s ease, box-shadow .16s ease;
+    }
+
+    .mode-btn:hover {
+      background: rgba(255, 255, 255, .04);
+      color: #f0f5ff;
+    }
+
+    .mode-btn[aria-pressed="true"] {
+      border-color: rgba(141, 127, 255, .28);
+      background: linear-gradient(135deg, rgba(141, 127, 255, .2), rgba(95, 228, 189, .12));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+      color: #f5f8ff;
+    }
+
+    .mode-arrow {
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: .82rem;
+    }
+
+    .mode-btn[aria-pressed="true"] .mode-arrow {
+      color: var(--mint);
+    }
+
+    /* ------------------------------------------------------------
+       Dan selector
+    ------------------------------------------------------------ */
+    .dan-groups {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .dan-group {
+      min-width: 0;
+    }
+
+    .dan-group-title {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .dan-group-title strong {
+      color: #dbe4fa;
+      font-size: .78rem;
+      font-weight: 600;
+    }
+
+    .dan-group-title span {
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: .61rem;
+    }
+
+    .dan-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .dan-btn {
+      min-width: 0;
+      min-height: 35px;
+      padding: 8px 4px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, .025);
+      color: #c7d1e6;
+      font-family: var(--mono);
+      font-size: .78rem;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: border-color .16s ease, background .16s ease, color .16s ease, transform .16s ease, box-shadow .16s ease;
+    }
+
+    .dan-btn:hover {
+      border-color: rgba(255, 255, 255, .24);
+      background: rgba(255, 255, 255, .06);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    .dan-btn[aria-pressed="true"] {
+      border-color: transparent;
+      background: linear-gradient(135deg, #c7bcff, #5fe4bd);
+      color: #06111d;
+      box-shadow: 0 9px 22px rgba(95, 228, 189, .16);
+    }
+
+    .dan-btn[aria-pressed="true"]:hover {
+      color: #06111d;
+      background: linear-gradient(135deg, #d1c8ff, #6ef0ca);
+    }
+
+    .course-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 18px;
+      padding: 14px 16px;
+      border: 1px solid rgba(152, 139, 255, .22);
+      border-radius: 18px;
+      background: linear-gradient(100deg, rgba(141, 127, 255, .16), rgba(95, 228, 189, .045) 58%, rgba(255, 255, 255, .02));
+    }
+
+    .course-glyph {
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      width: 74px;
+      height: 74px;
+      padding: 0 5px;
+      border: 1px solid rgba(255, 255, 255, .09);
+      border-radius: 18px;
+      background: rgba(7, 12, 24, .8);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -.03em;
+      text-align: center;
+    }
+
+    .course-glyph.is-long {
+      font-size: .7rem;
+      letter-spacing: -.02em;
+    }
+
+    .course-copy {
+      display: grid;
+      min-width: 0;
+      gap: 5px;
+    }
+
+    .course-title-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .course-name {
+      color: #f3f6ff;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -.01em;
+    }
+
+    .course-tag {
+      padding: 3px 7px;
+      border: 1px solid rgba(255, 255, 255, .08);
+      border-radius: 6px;
+      background: rgba(255, 255, 255, .07);
+      color: #b7c4e2;
+      font-family: var(--mono);
+      font-size: .6rem;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+
+    .course-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px 12px;
+      color: var(--muted);
+      font-size: .76rem;
+      line-height: 1.6;
+    }
+
+    .course-meta b {
+      color: #edf3ff;
+      font-family: var(--mono);
+      font-weight: 600;
+    }
+
+    /* ------------------------------------------------------------
+       Input area
+    ------------------------------------------------------------ */
+    .input-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 11px 13px;
+      border: 1px solid rgba(114, 178, 255, .15);
+      border-radius: 14px;
+      background: rgba(92, 153, 255, .055);
+      color: #b7c7e3;
+      font-size: .76rem;
+      line-height: 1.65;
+    }
+
+    .input-note svg {
+      flex: 0 0 auto;
+      width: 16px;
+      height: 16px;
+      margin-top: 2px;
+      color: #8dbdff;
+    }
+
+    .input-note strong {
+      color: #f1f6ff;
+      font-weight: 600;
+    }
+
+    .stage-list {
+      display: grid;
+      gap: 9px;
+    }
+
+    .stage-row {
+      --stage-color: #9b8cff;
+      position: relative;
+      padding: 14px 15px 14px 18px;
+      border: 1px solid rgba(255, 255, 255, .075);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, .026);
+      transition: border-color .18s ease, background .18s ease;
+    }
+
+    .stage-row::before {
+      content: "";
+      position: absolute;
+      top: 18px;
+      bottom: 18px;
+      left: 0;
+      width: 3px;
+      border-radius: 0 4px 4px 0;
+      background: var(--stage-color);
+    }
+
+    .stage-row:hover {
+      border-color: rgba(255, 255, 255, .13);
+      background: rgba(255, 255, 255, .032);
+    }
+
+    .stage-row:focus-within {
+      border-color: rgba(109, 231, 202, .35);
+      background: rgba(109, 231, 202, .035);
+    }
+
+    .stage-row.has-error {
+      border-color: rgba(255, 130, 151, .32);
+    }
+
+    .stage-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+    }
+
+    .stage-index {
+      display: flex;
+      align-items: center;
+      flex: 0 0 auto;
+      gap: 6px;
+      padding-top: 2px;
+    }
+
+    .stage-number {
+      color: var(--stage-color);
+      font-family: var(--mono);
+      font-size: .69rem;
+      font-weight: 700;
+      letter-spacing: .02em;
+    }
+
+    .type-chip {
+      padding: 2px 5px;
+      border: 1px solid rgba(255, 255, 255, .09);
+      border-radius: 5px;
+      background: rgba(255, 255, 255, .05);
+      color: var(--stage-color);
+      font-family: var(--mono);
+      font-size: .56rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .song-copy {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .song-title {
+      color: #f3f6ff;
+      font-size: .92rem;
+      font-weight: 600;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .song-meta {
+      margin-top: 4px;
+      color: var(--dim);
+      font-size: .68rem;
+      line-height: 1.65;
+    }
+
+    .song-meta .sep {
+      opacity: .35;
+    }
+
+    .song-meta .meta-label {
+      white-space: nowrap;
+    }
+
+    .object-pill {
+      flex: 0 0 auto;
+      padding: 5px 7px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, .035);
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: .67rem;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .object-pill b {
+      color: #dbe6ff;
+      font-weight: 600;
+    }
+
+    .stage-controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(112px, auto);
+      align-items: end;
+      gap: 9px;
+      margin-top: 12px;
+    }
+
+    .acc-field {
+      min-width: 0;
+    }
+
+    .control-label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--dim);
+      font-size: .66rem;
+      line-height: 1.4;
+    }
+
+    .field {
+      display: flex;
+      align-items: center;
+      height: 40px;
+      border: 1px solid rgba(255, 255, 255, .13);
+      border-radius: 11px;
+      background: rgba(4, 9, 19, .58);
+      transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+    }
+
+    .field:hover {
+      border-color: rgba(255, 255, 255, .2);
+    }
+
+    .field:focus-within {
+      border-color: rgba(109, 231, 202, .7);
+      background: rgba(6, 13, 24, .75);
+      box-shadow: 0 0 0 3px rgba(109, 231, 202, .1);
+    }
+
+    .field.is-invalid {
+      border-color: rgba(255, 130, 151, .72);
+      box-shadow: 0 0 0 3px rgba(255, 130, 151, .09);
+    }
+
+    .field input {
+      width: 100%;
+      min-width: 0;
+      height: 38px;
+      padding: 0 2px 0 11px;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: #f7f9ff;
+      font-family: var(--mono);
+      font-size: 1rem;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: .01em;
+    }
+
+    .field input::placeholder {
+      color: #596681;
+      font-size: .8rem;
+      letter-spacing: 0;
+    }
+
+    .field .suffix {
+      padding-right: 11px;
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: .78rem;
+    }
+
+    .calc-arrow {
+      padding-bottom: 10px;
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: .85rem;
+      line-height: 1;
+    }
+
+    .stage-output {
+      min-width: 112px;
+    }
+
+    .output-value {
+      display: flex;
+      align-items: center;
+      height: 40px;
+      color: #75829c;
+      font-family: var(--mono);
+      font-size: 1.15rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -.03em;
+      white-space: nowrap;
+    }
+
+    .output-value.ready {
+      color: var(--stage-color);
+    }
+
+    .row-error {
+      grid-column: 1 / -1;
+      margin-top: -1px;
+      color: #ff99aa;
+      font-size: .68rem;
+      line-height: 1.5;
+    }
+
+    /* ------------------------------------------------------------
+       Result panel
+    ------------------------------------------------------------ */
+    .result-panel {
+      position: sticky;
+      top: 20px;
+    }
+
+    .result-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .verdict {
+      display: inline-flex;
+      align-items: center;
+      flex: 0 0 auto;
+      gap: 6px;
+      margin-top: 2px;
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-size: .69rem;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .verdict::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .verdict.idle {
+      background: rgba(255, 255, 255, .035);
+      color: #aeb9d0;
+    }
+
+    .verdict.pass {
+      border-color: rgba(69, 227, 156, .25);
+      background: rgba(69, 227, 156, .08);
+      color: #62f0b0;
+    }
+
+    .verdict.fail {
+      border-color: rgba(255, 130, 151, .25);
+      background: rgba(255, 130, 151, .08);
+      color: #ff93a5;
+    }
+
+    .verdict.warn {
+      border-color: rgba(255, 206, 115, .24);
+      background: rgba(255, 206, 115, .07);
+      color: #ffd181;
+    }
+
+    .ring-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0 16px;
+    }
+
+    .score-ring {
+      --ring-color: #8d7fff;
+      --deg: 0deg;
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 196px;
+      height: 196px;
+      border-radius: 50%;
+      background: conic-gradient(var(--ring-color) var(--deg), rgba(255, 255, 255, .065) 0deg);
+      transition: --deg .45s ease;
+    }
+
+    .score-ring::before {
+      content: "";
+      position: absolute;
+      inset: 11px;
+      border-radius: 50%;
+      background: #0c1322;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .04), inset 0 0 36px rgba(0, 0, 0, .42);
+    }
+
+    .score-ring-inner {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 0 20px;
+      text-align: center;
+    }
+
+    .ring-label {
+      color: var(--dim);
+      font-size: .66rem;
+    }
+
+    .ring-value {
+      display: flex;
+      align-items: baseline;
+      min-height: 2.15rem;
+      color: #f5f8ff;
+      font-family: var(--mono);
+      font-size: 2rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+      letter-spacing: -.04em;
+    }
+
+    .ring-value .pct {
+      margin-left: 2px;
+      color: var(--muted);
+      font-size: .82rem;
+      letter-spacing: 0;
+    }
+
+    .ring-threshold {
+      color: var(--dim);
+      font-size: .64rem;
+    }
+
+    .ring-threshold b {
+      color: #bcc8e2;
+      font-family: var(--mono);
+      font-weight: 600;
+    }
+
+    .delta {
+      min-height: 18px;
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: .7rem;
+      line-height: 1.4;
+      text-align: center;
+    }
+
+    .delta.pass {
+      color: #6df0b5;
+    }
+
+    .delta.fail {
+      color: #ff97a9;
+    }
+
+    .result-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .result-item {
+      --stage-color: #9b8cff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 11px;
+      border: 1px solid rgba(255, 255, 255, .055);
+      border-radius: 13px;
+      background: rgba(255, 255, 255, .027);
+    }
+
+    .result-index {
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      width: 28px;
+      height: 28px;
+      border: 1px solid rgba(255, 255, 255, .07);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, .05);
+      color: var(--stage-color);
+      font-family: var(--mono);
+      font-size: .68rem;
+      font-weight: 700;
+    }
+
+    .result-song {
+      display: grid;
+      flex: 1;
+      min-width: 0;
+      gap: 2px;
+    }
+
+    .result-title {
+      overflow: hidden;
+      color: #e9efff;
+      font-size: .78rem;
+      font-weight: 600;
+      line-height: 1.4;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .result-meta {
+      overflow: hidden;
+      color: var(--dim);
+      font-size: .61rem;
+      line-height: 1.4;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .result-acc {
+      flex: 0 0 auto;
+      color: #75829c;
+      font-family: var(--mono);
+      font-size: 1rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -.03em;
+      white-space: nowrap;
+    }
+
+    .result-acc.ready {
+      color: #f6f8ff;
+    }
+
+    .result-note {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, .03);
+      color: #a9b7d1;
+      font-size: .67rem;
+      line-height: 1.55;
+    }
+
+    .result-note.warn {
+      border-color: rgba(255, 206, 115, .16);
+      background: rgba(255, 206, 115, .06);
+      color: #ffcb7a;
+    }
+
+    .result-actions {
+      display: flex;
+      margin-top: 12px;
+    }
+
+    .btn-copy {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 42px;
+      gap: 8px;
+      padding: 9px 14px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #b9aaff, #64e3bf);
+      box-shadow: 0 12px 26px rgba(98, 227, 190, .12);
+      color: #07111d;
+      font-size: .8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .16s ease, filter .16s ease, background .16s ease, box-shadow .16s ease;
+    }
+
+    .btn-copy svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .btn-copy:hover:not(:disabled) {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+    }
+
+    .btn-copy:disabled {
+      border-color: var(--line);
+      background: rgba(255, 255, 255, .045);
+      box-shadow: none;
+      color: var(--dim);
+      cursor: not-allowed;
+    }
+
+    .formula {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .formula summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      list-style: none;
+      color: var(--muted);
+      font-size: .71rem;
+      cursor: pointer;
+      transition: color .16s ease;
+    }
+
+    .formula summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .formula summary::after {
+      content: "+";
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: .9rem;
+    }
+
+    .formula[open] summary::after {
+      content: "−";
+    }
+
+    .formula summary:hover {
+      color: #dfe8ff;
+    }
+
+    .formula-body {
+      padding-top: 10px;
+      color: var(--muted);
+      font-size: .69rem;
+      line-height: 1.75;
+    }
+
+    .formula-body p {
+      margin-bottom: 8px;
+    }
+
+    .formula-body p:last-child {
+      margin-bottom: 0;
+    }
+
+    .formula-body b {
+      color: #e5edff;
+      font-weight: 600;
+    }
+
+    .formula-code {
+      margin: 8px 0;
+      padding: 9px 11px;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, .025);
+      color: #cfdaf3;
+      font-family: var(--mono);
+      font-size: .64rem;
+      line-height: 1.6;
+      white-space: nowrap;
+    }
+
+    /* ------------------------------------------------------------
+       Footer & toast
+    ------------------------------------------------------------ */
+    .page-footer {
+      padding: 24px 4px 0;
+      color: #6f7c96;
+      font-size: .68rem;
+      line-height: 1.7;
+    }
+
+    .page-footer .privacy {
+      margin-top: 4px;
+      color: #5d6982;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 26px;
+      left: 50%;
+      z-index: 30;
+      max-width: calc(100vw - 32px);
+      padding: 11px 16px;
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 12px;
+      background: rgba(15, 24, 43, .96);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, .42);
+      color: #edf4ff;
+      font-size: .76rem;
+      line-height: 1.4;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 12px);
+      transition: opacity .2s ease, transform .2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* ------------------------------------------------------------
+       Responsive
+    ------------------------------------------------------------ */
+    @media (max-width: 1000px) {
+      .hero {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 20px;
+      }
+
+      .hero-stats {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        flex: none;
+        width: 100%;
+      }
+    }
+
+    @media (min-width: 1041px) and (max-height: 860px) {
+      .result-panel {
+        position: static;
+      }
+    }
+
+    @media (max-width: 1040px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .result-panel {
+        position: static;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .page {
+        width: calc(100% - 32px);
+        padding-top: 20px;
+      }
+
+      .hero {
+        padding: 8px 2px 22px;
+      }
+
+      .hero-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .page {
+        width: calc(100% - 28px);
+        padding-top: 18px;
+        padding-bottom: 28px;
+      }
+
+      .panel {
+        padding: 18px;
+        border-radius: 20px;
+      }
+
+      .panel-head {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .panel-head h2,
+      .result-head h2 {
+        font-size: 1.04rem;
+      }
+
+      .dan-groups {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      .stage-controls {
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+
+      .song-meta .stat-meta,
+      .song-meta .stat-sep {
+        display: none;
+      }
+
+      .calc-arrow {
+        display: none;
+      }
+
+      .stage-output {
+        min-width: 90px;
+      }
+
+      .output-value {
+        font-size: 1.04rem;
+      }
+
+      .course-card {
+        padding: 12px;
+      }
+
+      .course-glyph {
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
+      }
+
+      .score-ring {
+        width: 178px;
+        height: 178px;
+      }
+
+      .ring-value {
+        font-size: 1.8rem;
+      }
+    }
+
+    @media (max-width: 400px) {
+      .brand-note {
+        display: none;
+      }
+
+      .hero-desc {
+        font-size: .88rem;
+      }
+
+      .dan-grid {
+        gap: 6px;
+      }
+
+      .dan-btn {
+        font-size: .73rem;
+      }
+
+      .stage-row {
+        padding-right: 12px;
+      }
+
+      .stage-head {
+        gap: 8px;
+      }
+
+      .stage-output {
+        min-width: 82px;
+      }
+
+      .output-value {
+        font-size: .96rem;
+      }
+
+      .result-head {
+        flex-wrap: wrap;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="hero-copy">
+        <div class="brand-line">
+          <span class="brand-pill"><i aria-hidden="true"></i>MALODY 4K · DAN V3</span>
+          <span class="brand-note">双向计算 · 离线可用</span>
+        </div>
+        <h1>段位 <span class="grad">ACC</span> 计算器</h1>
+        <p class="hero-desc">选择段位后，既能由四首歌结束时的累计 ACC 反推单曲 ACC，也能由四首单曲 ACC 累加整段累计 ACC；两种方向都按物量加权，并实时判断是否达到 C 判过段线。</p>
+      </div>
+      <div class="hero-stats" aria-label="数据概览">
+        <div class="stat"><strong>21</strong><span>个段位</span></div>
+        <div class="stat"><strong>84</strong><span>首曲目</span></div>
+        <div class="stat"><strong>95<small>%</small></strong><span>Regular 过段线</span></div>
+        <div class="stat"><strong>96<small>%</small></strong><span>Extra 过段线</span></div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <div class="stack">
+        <section class="panel" aria-labelledby="setupTitle">
+          <div class="panel-head">
+            <div>
+              <div class="section-label"><span>01</span>段位选择</div>
+              <h2 id="setupTitle">选择 Malody 4K V3 段位</h2>
+            </div>
+            <div class="rule-pill" id="rulePill" title="以第 4 首结束时的累计 ACC 为准；常规段 C 判 95.00%，Extra 段 C 判 96.00%。">
+              <i aria-hidden="true"></i>C 判 <b id="headerThreshold">95.00%</b> 过段
+            </div>
+          </div>
+
+          <div class="dan-groups">
+            <div class="dan-group">
+              <div class="dan-group-title"><strong>Regular</strong><span>0 – 10 Dan</span></div>
+              <div class="dan-grid" id="regularGrid" role="group" aria-label="Regular 段位"></div>
+            </div>
+            <div class="dan-group">
+              <div class="dan-group-title"><strong>Extra</strong><span>Ex-1 – Ex-Final</span></div>
+              <div class="dan-grid" id="extraGrid" role="group" aria-label="Extra 段位"></div>
+            </div>
+          </div>
+
+          <div class="course-card">
+            <div class="course-glyph" id="courseGlyph" aria-hidden="true">3rd</div>
+            <div class="course-copy">
+              <div class="course-title-line">
+                <strong class="course-name" id="courseName">3rd Dan</strong>
+                <span class="course-tag" id="courseTag">Regular</span>
+              </div>
+              <div class="course-meta" id="courseMeta"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="accTitle">
+          <div class="panel-head">
+            <div>
+              <div class="section-label"><span>02</span><span id="inputSectionName">累计成绩</span></div>
+              <h2 id="accTitle">输入每首结束时的累计 ACC</h2>
+            </div>
+            <div class="head-actions">
+              <button class="mini-btn" id="sampleBtn" type="button" aria-label="填入一组示例累计 ACC">示例</button>
+              <button class="mini-btn" id="clearBtn" type="button" aria-label="清空所有累计 ACC">清空</button>
+            </div>
+          </div>
+
+          <div class="mode-switch" role="group" aria-label="计算方向">
+            <button class="mode-btn" id="modeToSingle" type="button" data-mode="toSingle" aria-pressed="true" aria-label="由累计 ACC 反推单曲 ACC">
+              <span>累计</span><span class="mode-arrow" aria-hidden="true">→</span><span>单曲</span>
+            </button>
+            <button class="mode-btn" id="modeToCourse" type="button" data-mode="toCourse" aria-pressed="false" aria-label="由单曲 ACC 累加整段累计 ACC">
+              <span>单曲</span><span class="mode-arrow" aria-hidden="true">→</span><span>整段</span>
+            </button>
+          </div>
+
+          <div class="input-note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 11v5"></path>
+              <path d="M12 7.5h.01"></path>
+            </svg>
+            <span id="inputNoteText">请依次填写游戏在一首歌结束时显示的<strong>整段累计 ACC</strong>，而不是单曲 ACC。四首对应 Stage 1–4，也可以把 4 个数值一起粘贴到任意输入框。</span>
+          </div>
+
+          <div class="stage-list" id="stageList"></div>
+        </section>
+      </div>
+
+      <aside class="panel result-panel" aria-labelledby="resultTitle">
+        <div class="result-head">
+          <div>
+            <div class="section-label"><span>03</span>计算结果</div>
+            <h2 id="resultTitle">四首单曲 ACC</h2>
+          </div>
+          <span class="verdict idle" id="verdict">等待输入</span>
+        </div>
+
+        <div class="ring-zone">
+          <div class="score-ring" id="scoreRing" role="img" aria-label="最终累计 ACC 尚未填写">
+            <div class="score-ring-inner">
+              <span class="ring-label">最终累计 ACC</span>
+              <strong class="ring-value"><span id="finalNum">--</span><span class="pct" id="finalPct"></span></strong>
+              <span class="ring-threshold">过段线 <b id="ringThreshold">95.00%</b></span>
+            </div>
+          </div>
+          <div class="delta" id="delta" hidden></div>
+        </div>
+
+        <div class="result-list" id="resultList"></div>
+        <p class="result-note" id="resultNote" hidden></p>
+
+        <div class="result-actions">
+          <button class="btn-copy" id="copyBtn" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="11" height="11" rx="2"></rect>
+              <path d="M5 15V6a2 2 0 0 1 2-2h9"></path>
+            </svg>
+            <span id="copyLabel">复制四首单曲 ACC</span>
+          </button>
+        </div>
+
+        <details class="formula">
+          <summary>计算原理与说明</summary>
+          <div class="formula-body">
+            <p>设第 k 首物量为 O<sub>k</sub>，前 k 首总物量为 P<sub>k</sub>，第 k 首结束时的累计 ACC 为 A<sub>k</sub>，第 k 首单曲 ACC 为 a<sub>k</sub>。整段 ACC 按物量加权。由累计反推单曲用第二式，由单曲累加整段用第一式：</p>
+            <div class="formula-code">A_k = (A_{k−1} × P_{k−1} + a_k × O_k) ÷ P_k</div>
+            <div class="formula-code">a_k = (A_k × P_k − A_{k−1} × P_{k−1}) ÷ O_k</div>
+            <p>其中 A<sub>0</sub> = P<sub>0</sub> = 0。过段以四首结束后的累计 ACC 为准：Regular 段位 C 判 ≥ <b>95.00%</b>，Extra 段位 C 判 ≥ <b>96.00%</b>。游戏显示精度为两位小数，反推结果可能存在轻微舍入误差。</p>
+          </div>
+        </details>
+      </aside>
+    </main>
+
+    <footer class="page-footer">
+      <p>Malody 4K V3 段位 ACC 计算器 · 支持累计 → 单曲 / 单曲 → 整段 · 共 21 个段位 / 84 首曲目。计算以逐曲 Object 列为准；原表个别 Total Obj. 与四首物量之和不一致时，按逐曲物量重新合计。</p>
+      <p class="privacy">离线单文件工具 · 所有计算都在本地浏览器完成</p>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <div style="position:fixed;inset:0;z-index:99;display:grid;place-items:center;padding:24px;background:#070a13;color:#fff;text-align:center;">
+      此页面需要启用 JavaScript 才能计算段位 ACC。
+    </div>
+  </noscript>
+
+  <script>
+    "use strict";
+
+    const song = (type, artist, title, mapper, bpm, object, length, msd) => ({
+      type,
+      artist,
+      title,
+      mapper,
+      bpm,
+      object,
+      length,
+      msd
+    });
+
+    const COURSES = [
+      {
+        id: "d0",
+        label: "0th",
+        group: "regular",
+        threshold: 95,
+        starter: true,
+        songs: [
+          song(null, "Amamiya Erika", "Ikitoshi Ikerumono", "Promiii", 174, 492, 82, 10.35),
+          song(null, "L-Minatsu", "Rambling Pleat", "boomushroom", 118, 529, 101, 9.53),
+          song(null, "Luo Tianyi", "Yi Meng Qian Xiao", "DongShaoZhou", 172, 595, 114, 10.27),
+          song(null, "Nitta Emi", "White Eternity", "tkdkendo", 178, 681, 129, 11.55)
+        ]
+      },
+      {
+        id: "d1",
+        label: "1st",
+        group: "regular",
+        threshold: 95,
+        songs: [
+          song(null, "HOYO-MiX", "Rex Incognito", "YuzukiY", 145, 695, 103, 13.56),
+          song(null, "Yonekura Chihiro", "Koiseyo Otome!", "tkdkendo", 220, 621, 82, 12.33),
+          song(null, "Kero Kero Bonito", "Break", "XingRen", 96, 718, 129, 13.55),
+          song(null, "Tsunomaki Watame", "KING", "DongShaoZhou", 166, 1279, 132, 14.25)
+        ]
+      },
+      {
+        id: "d2",
+        label: "2nd",
+        group: "regular",
+        threshold: 95,
+        songs: [
+          song(null, "Lime", "Stargazer", "Mipha-", 87, 1397, 143, 14.44),
+          song(null, "GYARI", "Seyana", "boomushroom", 144, 1090, 118, 14.62),
+          song(null, "Suzuya", "Love Emotion!", "Yashiro-", 143, 805, 75, 14.43),
+          song(null, "DJ Command", "Mermaid Girl", "Ts27", 150, 1212, 121, 16.56)
+        ]
+      },
+      {
+        id: "d3",
+        label: "3rd",
+        group: "regular",
+        threshold: 95,
+        songs: [
+          song("Jack", "KOTOKO", "Koi Kou Enishi", "DongShaoZhou", 144, 1055, 101, 17.83),
+          song("Tech", "ARM KOMSO feat. Nanahira", "Onegai! Kon Kon Oinari-sama", "Endermeng", 175, 1489, 137, 16.49),
+          song("Speed", "ARForest", "The Last Page", "Oekakizuki vs. Hylotl", 195, 1288, 129, 17.72),
+          song("Stream", "Chroma", "Hoshi ga Furanai Machi", "Hylotl", 165, 1788, 151, 17.63)
+        ]
+      },
+      {
+        id: "d4",
+        label: "4th",
+        group: "regular",
+        threshold: 95,
+        songs: [
+          song("Jack", "n-buna / Hatsune Miku", "Umiyuri Kaiteitan", "MACKEREL", 240, 1865, 142, 17.62),
+          song("Tech", "K03 feat. Kanae Asaba", "Fire in the sky", "XingRen", 110, 1434, 124, 18.40),
+          song("Speed", "Rainikun", "Icyxis", "tyrcs", 222, 1284, 102, 19.29),
+          song("Stream", "H2SO4 / Mad Hatter Tea", "The Crimson Empire", "Oekakizuki", 176, 1839, 129, 19.00)
+        ]
+      },
+      {
+        id: "d5",
+        label: "5th",
+        group: "regular",
+        threshold: 95,
+        songs: [
+          song("Jack", "Iguichi Yuka", "Platinum Disco", "mas3", 120, 1282, 85, 18.43),
+          song("Tech", "Yukimura-chan!", "Cute na Kanojo", "tyrcs", 160, 1706, 127, 20.62),
+          song("Speed", "Ametsuchi Enikki", "Reimei Sketchbook", "Benson_", 240, 1473, 118, 20.60),
+          song("Stream", "D.J.Nero", "Joker", "HarKIn", 184, 1939, 126, 20.94)
+        ]
+      },
+      {
+        id: "d6",
+        label: "6th",
+        group: "regular",
+        threshold: 95,
+        songs: [
+          song("Jack", "Perfume", "Chocolate Disco", "Oekakizuki", 128, 1694, 112, 19.75),
+          song("Tech", "Triple-Q", "Call Me, Beep Me (If You Wanna Reap Me)", "DongShaoZhou", 120, 1636, 120, 21.62),
+          song("Speed", "Sakana uo Sakana", "DIE IN THE SEA", "XingRen", 110, 1803, 129, 22.33),
+          song("Stream", "recognize m.", "unhappy century", "tera", 190, 2115, 136, 22.92)
+        ]
+      },
+      {
+        id: "d7",
+        label: "7th",
+        group: "regular",
+        threshold: 95,
+        songs: [
+          song("Jack", "Nhato feat. Kanae Asaba", "Don't Stop the Music", "7912", 132, 1701, 105, 20.42),
+          song("Tech", "The flashbulb", "Six Acid Strings", "Mipha-", 200, 1799, 132, 21.76),
+          song("Speed", "Sakuzyo", "Arkadia [Illusion]", "Oekakizuki", 186, 2132, 150, 23.12),
+          song("Stream", "Sakamiya", "Valkyrie Revolutia", "OxalicAcid vs. Hylotl", 207, 1899, 114, 22.84)
+        ]
+      },
+      {
+        id: "d8",
+        label: "8th",
+        group: "regular",
+        threshold: 95,
+        songs: [
+          song("Jack", "Halozy", "Don't let you down", "OxalicAcid vs. crazyImmortals", 135, 2237, 149, 21.63),
+          song("Tech", "YOASOBI", "Yoru ni Kakeru", "tera", 137, 2081, 135, 23.67),
+          song("Speed", "Hatsuki Yura", "Snow Veil -Shoujo to Kemono no Mori-", "MACKEREL", 160, 2280, 158, 23.47),
+          song("Stream", "Kinoshita feat. Otomachi Una, Kagamine Rin", "Positive Dance Time", "Hinaka_Yuki", 210, 2000, 109, 24.38)
+        ]
+      },
+      {
+        id: "d9",
+        label: "9th",
+        group: "regular",
+        threshold: 95,
+        songs: [
+          song("Jack", "Yousei Teikoku", "Kikai Shoujo Gensou", "Hylotl", 260, 2374, 120, 22.90),
+          song("Tech", "Knot", "cold planet", "Hinaka_Yuki", 174, 1889, 123, 25.29),
+          song("Speed", "nayuta", "Stray Star", "Sorakaru_", 145, 2142, 139, 23.39),
+          song("Stream", "sak feat. Myui", "Unleashed World", "Amekaze", 232, 1810, 118, 25.42)
+        ]
+      },
+      {
+        id: "d10",
+        label: "10th",
+        group: "regular",
+        threshold: 95,
+        songs: [
+          song("Jack", "2TORI", "Hiensou", "Hinaka_Yuki", 138, 2034, 125, 25.82),
+          song("Tech", "BilliumMoto", "Rocky Buinne", "teradora", 277, 1740, 114, 25.06),
+          song("Speed", "SHK", "Yue Ai Yue Ye", "YuzakiNASB", 150, 2270, 149, 23.64),
+          song("Stream", "Camellia", "Spin Eternally", "Oekakizuki", 222, 2166, 111, 25.27)
+        ]
+      },
+      {
+        id: "ex1",
+        label: "Ex-1",
+        group: "extra",
+        threshold: 96,
+        songs: [
+          song("Jack", "Litmus*", "Scorpion Dance", "XingRen", 134, 1952, 132, 25.28),
+          song("Tech", "TAMAONSEN", "Tailin no Soul", "Oekakizuki", 164, 2013, 123, 25.96),
+          song("Speed", "Keekihime ☆ Yuumi & JUMA", "Eiya no Parade", "Houraisan Kaguya", 169, 1953, 114, 26.02),
+          song("Stream", "uynet", "Onsoku Uchuu Ryokou", "tera", 223, 2111, 106, 27.32)
+        ]
+      },
+      {
+        id: "ex2",
+        label: "Ex-2",
+        group: "extra",
+        threshold: 96,
+        songs: [
+          song("Jack", "Kankitsu", "Moments", "Amekaze", 145, 2107, 104, 26.77),
+          song("Tech", "Camellia", "Towards the Horizon", "Hinaka_Yuki", 154, 1953, 119, 26.35),
+          song("Speed", "XX:me", "Torikago", "Hylotl vs. OxalicAcid", 159, 2386, 141, 25.76),
+          song("Stream", "kei_iwata", "Frontier Explorer", "tera", 230, 2674, 124, 28.07)
+        ]
+      },
+      {
+        id: "ex3",
+        label: "Ex-3",
+        group: "extra",
+        threshold: 96,
+        songs: [
+          song("Jack", "Evoke", "Edison", "Hinaka_Yuki", 153, 2518, 150, 27.76),
+          song("Tech", "Aiobahn feat. KOTOKO", "INTERNET OVERDOSE", "Hylotl", 171, 2636, 158, 27.23),
+          song("Speed", "samfree", "Euthanasia", "tera", 160, 2326, 147, 27.08),
+          song("Stream", "MisollePunch ~Takenoko Soe~", "Fin.ArcDeaR", "Amekaze", 243, 2511, 118, 28.83)
+        ]
+      },
+      {
+        id: "ex4",
+        label: "Ex-4",
+        group: "extra",
+        threshold: 96,
+        songs: [
+          song("Jack", "Anegasaki Nei", "ZENITHALIZE", "Hinaka_Yuki", 150, 2634, 154, 28.61),
+          song("Tech", "Supa7onyz pres. 5-let", "Asymmetrical Grooves", "tera", 150, 2212, 118, 28.24),
+          song("Speed", "SHIKI", "Pure Ruby", "Hylotl", 178, 2336, 123, 27.37),
+          song("Stream", "sak (psl)", "EVERLASTING HAPPINESS", "crazyImmortals", 247, 2602, 122, 28.67)
+        ]
+      },
+      {
+        id: "ex5",
+        label: "Ex-5",
+        group: "extra",
+        threshold: 96,
+        songs: [
+          song("Jack", "Camellia", "Bring Our Ignition Back", "Oekakizuki", 165, 2734, 142, 25.45),
+          song("Tech", "Camellia", "Unsan-musho", "hinako1804", 330, 2417, 116, 30.36),
+          song("Speed", "Nanahira & Reol", "Electric Angel", "Sorakaru_ & Hinaka_Yuki", 180, 3089, 139, 29.73),
+          song("Stream", "Rena", "Kegare Naki Bara Juuji", "MintApril_", 260, 2974, 138, 30.49)
+        ]
+      },
+      {
+        id: "ex6",
+        label: "Ex-6",
+        group: "extra",
+        threshold: 96,
+        songs: [
+          song("Jack", "Ariga Mio (Sakamiya)", "Defeat awaken battle ship", "Hylotl", 163, 2483, 114, 29.40),
+          song("Tech", "Billain / Malux", "Extraction", "Oekakizuki", 176, 2276, 109, 32.32),
+          song("Speed", "a_hisa", "Pastel Subliminal", "OxalicAcid", 187, 2921, 144, 29.94),
+          song("Stream", "M", "Synthesized Fortress", "tera", 172, 3194, 126, 32.84)
+        ]
+      },
+      {
+        id: "ex7",
+        label: "Ex-7",
+        group: "extra",
+        threshold: 96,
+        songs: [
+          song("Jack", "Yooh", "LIFE Garden", "YuzakiNASB", 156, 2846, 115, 33.82),
+          song("Tech", "Lamberti phil", "Alpha", "Zetsfy", 186, 2260, 109, 33.41),
+          song("Speed", "EMILIA", "Stay Alive (Zekk Remix)", "Hylotl", 106, 2333, 122, 33.89),
+          song("Stream", "Helblinde", "Heaven's Fall", "tera", 280, 3347, 122, 37.17)
+        ]
+      },
+      {
+        id: "ex8",
+        label: "Ex-8",
+        group: "extra",
+        threshold: 96,
+        songs: [
+          song("Jack", "Xenon-P feat. Hatsune Miku", "Hayabusa", "Hylotl", 172, 3789, 135, 35.78),
+          song("Tech", "Silentroom", "Shuu no Hazama", "tera", 187, 3663, 146, 38.07),
+          song("Speed", "a_hisa", "Amatsukami", "Hinaka_Yuki", 207, 2424, 124, 34.53),
+          song("Stream", "Falcom Sound Team jdk.", "CRIMSON FIGHTER", "OxalicAcid", 304, 3255, 114, 36.38)
+        ]
+      },
+      {
+        id: "ex9",
+        label: "Ex-9",
+        group: "extra",
+        threshold: 96,
+        songs: [
+          song("Jack", "P*Light", "crazy_tek (DJ Noriken Remix)", "tera", 175, 3888, 143, 36.16),
+          song("Tech", "Silentroom", "Nhelv", "tera", 195, 3030, 139, 35.32),
+          song("Speed", "cosMo@BousouP", "Shuuten", "Hinaka_Yuki", 222, 3581, 152, 36.77),
+          song("Stream", "ExistRuth (Noah)", "Deadly force - Put an end", "Sorakaru_ & Hinaka_Yuki", 305, 3700, 127, 40.14)
+        ]
+      },
+      {
+        id: "exf",
+        label: "Ex-Final",
+        group: "extra",
+        threshold: 96,
+        songs: [
+          song("Jack", "HyuN", "Infinity Heaven", "tera", 180, 2828, 131, 41.24),
+          song("Tech", "Camellia", "NEURO-CLOUD-9", "tera", 200, 3362, 133, 42.41),
+          song("Speed", "REDALiCE feat. a☆ru", "Kizuato", "tera", 225, 3393, 155, 40.97),
+          song("Stream", "antiPLUR", "Runengon", "tera", 320, 5100, 179, 43.27)
+        ]
+      }
+    ];
+
+    const TYPE_COLORS = {
+      Jack: "#ff8297",
+      Tech: "#ffcf6f",
+      Speed: "#58e2b2",
+      Stream: "#6eb8ff"
+    };
+
+    const STAGE_COLORS = ["#9b8cff", "#4ecdf5", "#4fe0ae", "#ffd166"];
+    const SAMPLE_OFFSETS = [0.62, 0.24, 0.41, 0.18];
+
+    const MODES = {
+      toSingle: {
+        id: "toSingle",
+        label: "累计 → 单曲",
+        sectionName: "累计成绩",
+        heading: "输入每首结束时的累计 ACC",
+        resultTitle: "四首单曲 ACC",
+        inputLabel: (index) => `第 ${index + 1} 首结束时的累计 ACC`,
+        outputLabel: () => "本首单曲 ACC",
+        resultMeta: (item, index) => `${item.type ?? `Stage ${index + 1}`} · ${formatInteger(item.object)} obj`,
+        noteHTML: "请依次填写游戏在一首歌结束时显示的<strong>整段累计 ACC</strong>，而不是单曲 ACC。四首对应 Stage 1–4，也可以把 4 个数值一起粘贴到任意输入框。",
+        copyLabel: "复制四首单曲 ACC",
+        sampleAria: "填入一组示例累计 ACC",
+        clearAria: "清空所有累计 ACC",
+        sampleToast: "已填入一组示例累计 ACC",
+        clearToast: "已清空累计 ACC",
+        pasteToast: "已从剪贴板填入 4 个累计 ACC",
+        copiedToast: "四首单曲 ACC 已复制到剪贴板",
+        errorNote: (count) => `有 ${count} 处累计 ACC 需要检查，暂时无法完整反推四首单曲 ACC。`,
+        incompleteNote: "继续填写其余累计 ACC，即可补全四首单曲 ACC。"
+      },
+      toCourse: {
+        id: "toCourse",
+        label: "单曲 → 整段",
+        sectionName: "单曲成绩",
+        heading: "输入四首单曲 ACC",
+        resultTitle: "整段累计 ACC",
+        inputLabel: (index) => `第 ${index + 1} 首单曲 ACC`,
+        outputLabel: () => "累计至本首",
+        resultMeta: (item, index) => `${item.type ?? `Stage ${index + 1}`} · 累计至本首 · ${formatInteger(item.object)} obj`,
+        noteHTML: "请依次填写四首歌的<strong>单曲 ACC</strong>，页面会按物量加权，累加出每首结束时的整段累计 ACC。四首对应 Stage 1–4，也可以把 4 个数值一起粘贴到任意输入框。",
+        copyLabel: "复制整段累计 ACC",
+        sampleAria: "填入一组示例单曲 ACC",
+        clearAria: "清空所有单曲 ACC",
+        sampleToast: "已填入一组示例单曲 ACC",
+        clearToast: "已清空单曲 ACC",
+        pasteToast: "已从剪贴板填入 4 个单曲 ACC",
+        copiedToast: "整段累计 ACC 已复制到剪贴板",
+        errorNote: (count) => `有 ${count} 处单曲 ACC 需要检查，暂时无法完整累加整段累计 ACC。`,
+        incompleteNote: "继续填写其余单曲 ACC，即可补全整段累计 ACC。"
+      }
+    };
+
+    COURSES.forEach((course) => {
+      course.total = course.songs.reduce((sum, item) => sum + item.object, 0);
+      course.totalLength = course.songs.reduce((sum, item) => sum + item.length, 0);
+      course.prefix = [];
+      let runningObjects = 0;
+      for (const item of course.songs) {
+        runningObjects += item.object;
+        course.prefix.push(runningObjects);
+      }
+    });
+
+    const COURSE_BY_ID = new Map(COURSES.map((course) => [course.id, course]));
+
+    const state = {
+      selected: "d3",
+      mode: "toSingle",
+      values: {
+        toSingle: {},
+        toCourse: {}
+      }
+    };
+
+    const dom = {
+      regularGrid: document.getElementById("regularGrid"),
+      extraGrid: document.getElementById("extraGrid"),
+      courseGlyph: document.getElementById("courseGlyph"),
+      courseName: document.getElementById("courseName"),
+      courseTag: document.getElementById("courseTag"),
+      courseMeta: document.getElementById("courseMeta"),
+      headerThreshold: document.getElementById("headerThreshold"),
+      rulePill: document.getElementById("rulePill"),
+      inputSectionName: document.getElementById("inputSectionName"),
+      accTitle: document.getElementById("accTitle"),
+      resultTitle: document.getElementById("resultTitle"),
+      inputNoteText: document.getElementById("inputNoteText"),
+      modeButtons: Array.from(document.querySelectorAll(".mode-btn")),
+      stageList: document.getElementById("stageList"),
+      resultList: document.getElementById("resultList"),
+      verdict: document.getElementById("verdict"),
+      scoreRing: document.getElementById("scoreRing"),
+      finalNum: document.getElementById("finalNum"),
+      finalPct: document.getElementById("finalPct"),
+      ringThreshold: document.getElementById("ringThreshold"),
+      delta: document.getElementById("delta"),
+      resultNote: document.getElementById("resultNote"),
+      copyBtn: document.getElementById("copyBtn"),
+      copyLabel: document.getElementById("copyLabel"),
+      sampleBtn: document.getElementById("sampleBtn"),
+      clearBtn: document.getElementById("clearBtn"),
+      toast: document.getElementById("toast"),
+      danButtons: [],
+      inputs: [],
+      fields: [],
+      rows: [],
+      outputs: [],
+      rowErrors: [],
+      resultAccs: []
+    };
+
+    const ESCAPE_MAP = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    };
+
+    let toastTimer = null;
+    let copyResetTimer = null;
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, (character) => ESCAPE_MAP[character]);
+    }
+
+    function formatInteger(value) {
+      return Number(value).toLocaleString("en-US");
+    }
+
+    function formatDuration(totalSeconds) {
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      return `${minutes}:${String(seconds).padStart(2, "0")}`;
+    }
+
+    function courseTitle(course) {
+      if (course.starter) return "0th · Starter";
+      if (course.group === "regular") return `${course.label} Dan`;
+      return course.label;
+    }
+
+    function stageColor(item, index) {
+      return item.type ? TYPE_COLORS[item.type] : STAGE_COLORS[index];
+    }
+
+    function currentCourse() {
+      return COURSE_BY_ID.get(state.selected);
+    }
+
+    function modeConfig() {
+      return MODES[state.mode];
+    }
+
+    function currentValues() {
+      const course = currentCourse();
+      const bucket = state.values[state.mode];
+      if (!bucket[course.id]) {
+        bucket[course.id] = ["", "", "", ""];
+      }
+      return bucket[course.id];
+    }
+
+    function parseAcc(raw) {
+      let value = String(raw ?? "").normalize("NFKC").trim();
+      if (!value) {
+        return { empty: true, valid: false };
+      }
+      value = value.replace(/\s+/g, "").replace(/%/g, "").replace(/,/g, ".");
+      if (!/^(?:\d+\.?\d*|\.\d+)$/.test(value)) {
+        return { empty: false, valid: false };
+      }
+      const number = Number(value);
+      if (!Number.isFinite(number) || number < 0 || number > 100) {
+        return { empty: false, valid: false };
+      }
+      return { empty: false, valid: true, value: number };
+    }
+
+    function analyzeCurrent(course = currentCourse()) {
+      const raw = currentValues();
+      const parsed = raw.map(parseAcc);
+      const outputs = [null, null, null, null];
+      const errors = [null, null, null, null];
+      let finalCumulative = null;
+
+      if (state.mode === "toSingle") {
+        for (let index = 0; index < course.songs.length; index++) {
+          const current = parsed[index];
+
+          if (current.empty) continue;
+
+          if (!current.valid) {
+            errors[index] = "请输入 0–100 之间的 ACC（例如 95.62）";
+            continue;
+          }
+
+          if (index === 0) {
+            outputs[0] = current.value;
+            continue;
+          }
+
+          const previous = parsed[index - 1];
+          if (!previous.valid) continue;
+
+          const currentPrefix = course.prefix[index];
+          const previousPrefix = course.prefix[index - 1];
+          const single = (current.value * currentPrefix - previous.value * previousPrefix) / course.songs[index].object;
+
+          if (!Number.isFinite(single) || single < -1e-8 || single > 100 + 1e-8) {
+            errors[index] = "与上一首累计值不匹配：反推单曲 ACC 超出 0–100%";
+          } else {
+            outputs[index] = Math.min(100, Math.max(0, single));
+          }
+        }
+        finalCumulative = parsed[3].valid ? parsed[3].value : null;
+      } else {
+        let chainValid = true;
+        let previousCumulative = 0;
+        let previousPrefix = 0;
+
+        for (let index = 0; index < course.songs.length; index++) {
+          const current = parsed[index];
+
+          if (current.empty) {
+            chainValid = false;
+            continue;
+          }
+
+          if (!current.valid) {
+            errors[index] = "请输入 0–100 之间的 ACC（例如 95.62）";
+            chainValid = false;
+            continue;
+          }
+
+          if (!chainValid) continue;
+
+          const cumulative = (
+            previousCumulative * previousPrefix + current.value * course.songs[index].object
+          ) / course.prefix[index];
+
+          outputs[index] = cumulative;
+          previousCumulative = cumulative;
+          previousPrefix = course.prefix[index];
+        }
+        finalCumulative = outputs[3];
+      }
+
+      return {
+        raw,
+        parsed,
+        outputs,
+        errors,
+        complete: outputs.every((value) => value !== null),
+        finalCumulative
+      };
+    }
+
+    function showToast(message) {
+      dom.toast.textContent = message;
+      dom.toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        dom.toast.classList.remove("show");
+      }, 2200);
+    }
+
+    function updateDocumentTitle() {
+      const course = currentCourse();
+      document.title = `${courseTitle(course)} · ${modeConfig().label} · Malody 4K V3 段位 ACC 计算器`;
+    }
+
+    function updateModeUI() {
+      const mode = modeConfig();
+      for (const button of dom.modeButtons) {
+        button.setAttribute("aria-pressed", String(button.dataset.mode === mode.id));
+      }
+      dom.inputSectionName.textContent = mode.sectionName;
+      dom.accTitle.textContent = mode.heading;
+      dom.resultTitle.textContent = mode.resultTitle;
+      dom.inputNoteText.innerHTML = mode.noteHTML;
+      dom.copyLabel.textContent = mode.copyLabel;
+      dom.sampleBtn.setAttribute("aria-label", mode.sampleAria);
+      dom.clearBtn.setAttribute("aria-label", mode.clearAria);
+    }
+
+    function buildDanButtons() {
+      for (const course of COURSES) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "dan-btn";
+        button.dataset.course = course.id;
+        button.textContent = course.label;
+        button.title = `${courseTitle(course)} · ${course.songs.length} 首`;
+        button.setAttribute("aria-pressed", "false");
+        button.addEventListener("click", () => selectCourse(course.id));
+        dom.danButtons.push(button);
+
+        if (course.group === "regular") {
+          dom.regularGrid.appendChild(button);
+        } else {
+          dom.extraGrid.appendChild(button);
+        }
+      }
+    }
+
+    function updateCourseCard(course) {
+      dom.courseGlyph.textContent = course.label;
+      dom.courseGlyph.classList.toggle("is-long", course.label.length > 5);
+      dom.courseName.textContent = courseTitle(course);
+      dom.courseTag.textContent = course.starter ? "Starter" : (course.group === "regular" ? "Regular" : "Extra");
+      dom.courseMeta.innerHTML = [
+        `<span>${course.songs.length} 首</span>`,
+        `<span>总物量 <b>${formatInteger(course.total)}</b></span>`,
+        `<span>累计时长 <b>${formatDuration(course.totalLength)}</b></span>`
+      ].join("");
+      dom.headerThreshold.textContent = `${course.threshold.toFixed(2)}%`;
+      dom.ringThreshold.textContent = `${course.threshold.toFixed(2)}%`;
+      dom.rulePill.title = `${courseTitle(course)}：以第 4 首结束时的累计 ACC 为准；C 判过段线 ${course.threshold.toFixed(2)}%。`;
+    }
+
+    function renderStages() {
+      const course = currentCourse();
+      const values = currentValues();
+      const mode = modeConfig();
+
+      dom.stageList.innerHTML = course.songs.map((item, index) => {
+        const color = stageColor(item, index);
+        const example = (course.threshold + SAMPLE_OFFSETS[index]).toFixed(2);
+        const typeChip = item.type ? `<span class="type-chip">${escapeHTML(item.type)}</span>` : "";
+        const inputLabel = mode.inputLabel(index);
+        const outputLabel = mode.outputLabel(index);
+
+        return `
+          <article class="stage-row" data-stage="${index}" style="--stage-color:${color}">
+            <div class="stage-head">
+              <div class="stage-index">
+                <span class="stage-number">S${index + 1}</span>
+                ${typeChip}
+              </div>
+              <div class="song-copy">
+                <h3 class="song-title">${escapeHTML(item.title)}</h3>
+                <p class="song-meta">
+                  <span>${escapeHTML(item.artist)}</span>
+                  <span class="sep">·</span>
+                  <span><span class="meta-label">谱师</span>&nbsp;${escapeHTML(item.mapper)}</span>
+                  <span class="sep stat-sep">·</span>
+                  <span class="stat-meta">BPM&nbsp;${item.bpm}</span>
+                  <span class="sep stat-sep">·</span>
+                  <span class="stat-meta">${formatDuration(item.length)}</span>
+                  <span class="sep stat-sep">·</span>
+                  <span class="stat-meta">MSD&nbsp;${item.msd.toFixed(2)}</span>
+                </p>
+              </div>
+              <span class="object-pill" title="本首物量（加权权重）"><b>${formatInteger(item.object)}</b> obj</span>
+            </div>
+            <div class="stage-controls">
+              <div class="acc-field">
+                <label class="control-label" for="acc-${index}">${inputLabel}</label>
+                <div class="field" data-field="${index}">
+                  <input class="acc-input" id="acc-${index}" data-index="${index}" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="例如 ${example}" aria-describedby="row-error-${index}">
+                  <span class="suffix" aria-hidden="true">%</span>
+                </div>
+              </div>
+              <span class="calc-arrow" aria-hidden="true">→</span>
+              <div class="stage-output">
+                <span class="control-label">${outputLabel}</span>
+                <strong class="output-value" id="output-value-${index}">—</strong>
+              </div>
+              <p class="row-error" id="row-error-${index}" hidden></p>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      dom.inputs = Array.from(dom.stageList.querySelectorAll(".acc-input"));
+      dom.fields = Array.from(dom.stageList.querySelectorAll(".field"));
+      dom.rows = Array.from(dom.stageList.querySelectorAll(".stage-row"));
+      dom.outputs = Array.from(dom.stageList.querySelectorAll(".output-value"));
+      dom.rowErrors = Array.from(dom.stageList.querySelectorAll(".row-error"));
+
+      dom.inputs.forEach((input, index) => {
+        input.value = values[index] ?? "";
+      });
+    }
+
+    function renderResults() {
+      const course = currentCourse();
+      const mode = modeConfig();
+
+      dom.resultList.innerHTML = course.songs.map((item, index) => {
+        const color = stageColor(item, index);
+        const meta = mode.resultMeta(item, index);
+        return `
+          <div class="result-item" data-stage="${index}" style="--stage-color:${color}">
+            <span class="result-index">${index + 1}</span>
+            <div class="result-song">
+              <span class="result-title" title="${escapeHTML(item.title)}">${escapeHTML(item.title)}</span>
+              <span class="result-meta">${escapeHTML(meta)}</span>
+            </div>
+            <strong class="result-acc" id="result-acc-${index}">—</strong>
+          </div>
+        `;
+      }).join("");
+
+      dom.resultAccs = Array.from(dom.resultList.querySelectorAll(".result-acc"));
+    }
+
+    function updateComputation() {
+      const course = currentCourse();
+      const mode = modeConfig();
+      const analysis = analyzeCurrent(course);
+      const { parsed, outputs, errors, complete, finalCumulative } = analysis;
+
+      for (let index = 0; index < course.songs.length; index++) {
+        const hasError = Boolean(errors[index]);
+        const hasValue = outputs[index] !== null;
+
+        dom.fields[index].classList.toggle("is-invalid", hasError);
+        dom.rows[index].classList.toggle("has-error", hasError);
+        dom.inputs[index].setAttribute("aria-invalid", String(hasError));
+
+        if (hasError) {
+          dom.rowErrors[index].textContent = errors[index];
+          dom.rowErrors[index].hidden = false;
+        } else {
+          dom.rowErrors[index].textContent = "";
+          dom.rowErrors[index].hidden = true;
+        }
+
+        dom.outputs[index].textContent = hasValue ? `${outputs[index].toFixed(2)}%` : "—";
+        dom.outputs[index].classList.toggle("ready", hasValue);
+
+        dom.resultAccs[index].textContent = hasValue ? `${outputs[index].toFixed(2)}%` : "—";
+        dom.resultAccs[index].classList.toggle("ready", hasValue);
+      }
+
+      let verdictClass = "idle";
+      let verdictText = "等待输入";
+      const hasErrors = errors.some(Boolean);
+      const anyEntered = parsed.some((item) => !item.empty);
+
+      if (hasErrors) {
+        verdictClass = "warn";
+        verdictText = "检查输入";
+      } else if (finalCumulative !== null) {
+        const passed = finalCumulative >= course.threshold;
+        verdictClass = passed ? "pass" : "fail";
+        verdictText = passed ? "已过段" : "未过段";
+      } else if (anyEntered) {
+        const missingIndex = parsed.findIndex((item) => item.empty);
+        verdictText = missingIndex !== -1 ? `等待第 ${missingIndex + 1} 首` : "等待完整输入";
+      }
+
+      dom.verdict.className = `verdict ${verdictClass}`;
+      dom.verdict.textContent = verdictText;
+
+      if (finalCumulative !== null) {
+        const passed = finalCumulative >= course.threshold;
+        const difference = finalCumulative - course.threshold;
+        const ringDegrees = Math.max(0, Math.min(360, finalCumulative * 3.6));
+
+        dom.finalNum.textContent = finalCumulative.toFixed(2);
+        dom.finalPct.textContent = "%";
+        dom.scoreRing.style.setProperty("--deg", `${ringDegrees.toFixed(2)}deg`);
+        dom.scoreRing.style.setProperty("--ring-color", hasErrors ? "#ffce73" : (passed ? "#45e39c" : "#ff8297"));
+        dom.scoreRing.setAttribute(
+          "aria-label",
+          hasErrors
+            ? `最终累计 ACC ${finalCumulative.toFixed(2)}%，存在输入错误`
+            : `最终累计 ACC ${finalCumulative.toFixed(2)}%，${passed ? "已达到" : "未达到"}过段线 ${course.threshold.toFixed(2)}%`
+        );
+
+        if (hasErrors) {
+          dom.delta.hidden = true;
+          dom.delta.textContent = "";
+          dom.delta.className = "delta";
+        } else {
+          dom.delta.hidden = false;
+          if (passed) {
+            dom.delta.className = "delta pass";
+            dom.delta.textContent = difference <= 0.005 ? "刚好压线" : `超线 +${difference.toFixed(2)}%`;
+          } else {
+            dom.delta.className = "delta fail";
+            dom.delta.textContent = `距过段线还差 ${Math.abs(difference).toFixed(2)}%`;
+          }
+        }
+      } else {
+        dom.finalNum.textContent = "--";
+        dom.finalPct.textContent = "";
+        dom.scoreRing.style.setProperty("--deg", "0deg");
+        dom.scoreRing.style.setProperty("--ring-color", "#8d7fff");
+        dom.scoreRing.setAttribute("aria-label", "最终累计 ACC 尚未填写");
+        dom.delta.hidden = true;
+        dom.delta.textContent = "";
+        dom.delta.className = "delta";
+      }
+
+      const errorCount = errors.filter(Boolean).length;
+      if (errorCount > 0) {
+        dom.resultNote.hidden = false;
+        dom.resultNote.className = "result-note warn";
+        dom.resultNote.textContent = mode.errorNote(errorCount);
+      } else if (!complete && anyEntered) {
+        dom.resultNote.hidden = false;
+        dom.resultNote.className = "result-note";
+        dom.resultNote.textContent = mode.incompleteNote;
+      } else {
+        dom.resultNote.hidden = true;
+        dom.resultNote.textContent = "";
+      }
+
+      dom.copyBtn.disabled = !complete;
+      if (copyResetTimer) {
+        clearTimeout(copyResetTimer);
+        copyResetTimer = null;
+      }
+      dom.copyLabel.textContent = mode.copyLabel;
+    }
+
+    function selectCourse(id) {
+      const course = COURSE_BY_ID.get(id);
+      if (!course) return;
+
+      state.selected = id;
+
+      for (const button of dom.danButtons) {
+        button.setAttribute("aria-pressed", String(button.dataset.course === id));
+      }
+
+      updateCourseCard(course);
+      renderStages();
+      renderResults();
+      updateComputation();
+      updateDocumentTitle();
+    }
+
+    function setMode(modeId) {
+      if (!MODES[modeId] || state.mode === modeId) return;
+
+      state.mode = modeId;
+      updateModeUI();
+      renderStages();
+      renderResults();
+      updateComputation();
+      updateDocumentTitle();
+    }
+
+    function setCurrentValues(values) {
+      const course = currentCourse();
+      const normalized = [0, 1, 2, 3].map((index) => (
+        values[index] === null || values[index] === undefined ? "" : String(values[index])
+      ));
+
+      state.values[state.mode][course.id] = normalized;
+      dom.inputs.forEach((input, index) => {
+        input.value = normalized[index];
+      });
+      updateComputation();
+    }
+
+    function fillSample() {
+      const course = currentCourse();
+      const mode = modeConfig();
+      setCurrentValues(SAMPLE_OFFSETS.map((offset) => (course.threshold + offset).toFixed(2)));
+      showToast(mode.sampleToast);
+    }
+
+    function clearValues() {
+      const mode = modeConfig();
+      setCurrentValues(["", "", "", ""]);
+      dom.inputs[0]?.focus();
+      showToast(mode.clearToast);
+    }
+
+    async function copyToClipboard(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (error) {
+          // Fall through to the textarea method below.
+        }
+      }
+
+      const activeElement = document.activeElement;
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.top = "-9999px";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+
+      let copied = false;
+      try {
+        copied = document.execCommand("copy");
+      } catch (error) {
+        copied = false;
+      }
+      textarea.remove();
+
+      if (activeElement && typeof activeElement.focus === "function") {
+        activeElement.focus();
+      }
+      return copied;
+    }
+
+    function buildCopyText(analysis, course) {
+      const mode = modeConfig();
+      const passed = analysis.finalCumulative >= course.threshold;
+      const inputValues = analysis.parsed.map((item) => `${item.value.toFixed(2)}%`).join(" → ");
+      const lines = [
+        `Malody 4K V3 · ${courseTitle(course)}`,
+        `最终累计 ACC：${analysis.finalCumulative.toFixed(2)}% · ${passed ? "已过段" : "未过段"}（C 判过段线 ${course.threshold.toFixed(2)}%）`
+      ];
+
+      if (mode.id === "toSingle") {
+        lines.push(`累计 ACC：${inputValues}`);
+        lines.push("单曲 ACC：");
+      } else {
+        lines.push(`单曲 ACC：${inputValues}`);
+        lines.push("累计 ACC：");
+      }
+
+      course.songs.forEach((item, index) => {
+        lines.push(`Stage ${index + 1} · ${item.title} — ${analysis.outputs[index].toFixed(2)}%`);
+      });
+
+      lines.push("—— 由 Malody 4K V3 段位 ACC 计算器生成");
+      return lines.join("\n");
+    }
+
+    async function handleCopy() {
+      const course = currentCourse();
+      const mode = modeConfig();
+      const analysis = analyzeCurrent(course);
+      if (!analysis.complete) return;
+
+      const copied = await copyToClipboard(buildCopyText(analysis, course));
+      if (!copied) {
+        showToast("复制失败，请检查浏览器剪贴板权限");
+        return;
+      }
+
+      dom.copyLabel.textContent = "已复制";
+      showToast(mode.copiedToast);
+      clearTimeout(copyResetTimer);
+      copyResetTimer = setTimeout(() => {
+        dom.copyLabel.textContent = modeConfig().copyLabel;
+        copyResetTimer = null;
+      }, 1800);
+    }
+
+    dom.stageList.addEventListener("input", (event) => {
+      const input = event.target.closest(".acc-input");
+      if (!input) return;
+      const index = Number(input.dataset.index);
+      currentValues()[index] = input.value;
+      updateComputation();
+    });
+
+    dom.stageList.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      const input = event.target.closest(".acc-input");
+      if (!input) return;
+      event.preventDefault();
+      const index = Number(input.dataset.index);
+      const next = dom.inputs[index + 1];
+      if (next) {
+        next.focus();
+      } else {
+        input.blur();
+      }
+    });
+
+    dom.stageList.addEventListener("paste", (event) => {
+      const input = event.target.closest(".acc-input");
+      if (!input) return;
+      const clipboard = event.clipboardData || window.clipboardData;
+      const text = clipboard ? clipboard.getData("text") : "";
+      const tokens = String(text)
+        .normalize("NFKC")
+        .split(/[\s,，;；、|]+/)
+        .filter(Boolean);
+
+      if (tokens.length !== 4) return;
+
+      const values = tokens.map((token) => token.replace(/%/g, ""));
+      if (!values.every((value) => parseAcc(value).valid)) return;
+
+      event.preventDefault();
+      setCurrentValues(values);
+      showToast(modeConfig().pasteToast);
+    });
+
+    for (const button of dom.modeButtons) {
+      button.addEventListener("click", () => setMode(button.dataset.mode));
+    }
+
+    dom.sampleBtn.addEventListener("click", fillSample);
+    dom.clearBtn.addEventListener("click", clearValues);
+    dom.copyBtn.addEventListener("click", handleCopy);
+
+    buildDanButtons();
+    updateModeUI();
+    selectCourse(state.selected);
+  </script>
+</body>
+</html>

@@ -174,7 +174,13 @@ Release。GitHub Releases 本身没有 label 字段，所以“分类标签”�
 
 ## 制作与发布工具
 
-仓库初始没有工具。`tools/` 只放源目录，`templates/` 放可复制的模板；应用 bundler 不会扫描或打包它们。
+仓库当前包含两个工具源，放在 `tools/`：
+
+- `tools/malody-4k-v3-acc/`：Malody 4K V3 段位 ACC 计算器；
+- `tools/checkin-reminder-stats/`：签到提醒统计。
+
+`tools/` 只放源目录，`templates/` 放可复制的模板；应用 bundler 不会扫描或打包它们，只有发布后的 Release
+才会出现在「发现工具」中。
 
 ```powershell
 # 1. 从模板创建源目录（目录名必须等于 manifest.id）

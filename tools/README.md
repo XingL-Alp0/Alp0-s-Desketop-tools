@@ -2,6 +2,11 @@
 
 这里存放要发布到 GitHub Releases 的工具源目录。**工具箱应用本身不会把这些目录打包进来**，只有发布后的 Release 才会出现在「发现工具」中。
 
+当前工具源：
+
+- `malody-4k-v3-acc/`：Malody 4K V3 段位 ACC 计算器；
+- `checkin-reminder-stats/`：签到提醒统计。
+
 每个工具一个目录，目录名必须等于 `tool.json` 中的 `id`：
 
 ```text

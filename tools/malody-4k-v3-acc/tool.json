@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "malody-4k-v3-acc",
+  "name": "Malody 4K V3 ACC 计算器",
+  "version": "1.0.0",
+  "format": "html",
+  "category": "lifestyle",
+  "tags": ["malody", "acc", "计算器", "音乐游戏"],
+  "summary": "Malody 4K V3 段位 ACC 双向计算器，按物量加权并判断 C 判过段线。",
+  "description": "选择 Regular 或 Extra 段位后，可由四首歌结束时的累计 ACC 反推单曲 ACC，也可由四首单曲 ACC 累加为整段累计 ACC，并按物量加权实时判断是否达到 C 判过段线。支持填入示例、粘贴四首 ACC 和复制结果；页面离线运行，不请求网络。",
+  "author": "Alp0",
+  "license": "UNLICENSED",
+  "entry": "index.html",
+  "minToolboxVersion": "0.1.0",
+  "permissions": ["clipboard-write"]
+}

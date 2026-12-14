@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "checkin-reminder-stats",
+  "name": "签到提醒统计",
+  "version": "1.0.0",
+  "format": "html",
+  "category": "productivity",
+  "tags": ["签到", "统计", "办公", "csv"],
+  "summary": "统计消息中每个人被 @ 工号提醒的次数，支持去重、复制结果和导出 CSV。",
+  "description": "粘贴包含 @工号 的消息，每行按一条消息统计，同一工号视为同一人，姓名可选。支持去重开关、搜索、排序、复制统计结果和导出 CSV；所有处理都在本地完成，不请求网络。桌面版会在工具自己的本地存储中保留输入草稿。",
+  "author": "Alp0",
+  "license": "UNLICENSED",
+  "entry": "index.html",
+  "minToolboxVersion": "0.1.0",
+  "permissions": ["clipboard-write", "downloads"]
+}
