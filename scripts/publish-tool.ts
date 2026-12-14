@@ -126,7 +126,12 @@ function printPlan(
 }
 
 async function main(): Promise<void> {
+  const scriptArgs = process.argv.slice(2);
+  if (scriptArgs[0] === "--") {
+    scriptArgs.shift();
+  }
   const { values } = parseArgs({
+    args: scriptArgs,
     options: {
       tool: { type: "string" },
       repo: { type: "string" },

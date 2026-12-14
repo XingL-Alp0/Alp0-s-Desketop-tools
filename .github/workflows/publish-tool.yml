@@ -58,8 +58,8 @@ jobs:
           TOOL_ID: ${{ inputs.tool }}
           PRERELEASE: ${{ inputs.prerelease }}
         run: |
-          args=(--tool "$TOOL_ID")
+          args=(scripts/publish-tool.ts --tool "$TOOL_ID")
           if [ "$PRERELEASE" = "true" ]; then
             args+=(--prerelease)
           fi
-          pnpm publish:tool -- "${args[@]}"
+          pnpm exec tsx "${args[@]}"

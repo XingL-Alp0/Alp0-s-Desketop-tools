@@ -17,7 +17,12 @@ const USAGE = `用法：pnpm build:tools [--tool <id>] [--check] [--out <dir>]
 `;
 
 async function main(): Promise<void> {
+  const scriptArgs = process.argv.slice(2);
+  if (scriptArgs[0] === "--") {
+    scriptArgs.shift();
+  }
   const { values } = parseArgs({
+    args: scriptArgs,
     options: {
       tool: { type: "string" },
       check: { type: "boolean", default: false },
