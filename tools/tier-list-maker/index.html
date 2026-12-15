@@ -1,0 +1,4529 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#131619" />
+  <title>排名板</title>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    :root {
+      color-scheme: dark;
+      --bg: #111417;
+      --panel: #1b1f23;
+      --panel-2: #23272c;
+      --panel-3: #2a2f35;
+      --line: rgba(255, 255, 255, 0.08);
+      --line-strong: rgba(255, 255, 255, 0.15);
+      --text: #f2f4f7;
+      --muted: #9aa4ae;
+      --faint: #6f7a84;
+      --accent: #f5bb4b;
+      --accent-strong: #ffce6d;
+      --accent-ink: #1e1504;
+      --accent-soft: rgba(245, 187, 75, 0.12);
+      --danger: #ff7b7b;
+      --danger-soft: rgba(255, 107, 107, 0.1);
+      --radius: 18px;
+      --card-w: 98px;
+      --card-h: 106px;
+      --label-w: 148px;
+      --card-gap: 10px;
+      --font: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
+    }
+
+    html {
+      min-height: 100%;
+      background: var(--bg);
+    }
+
+    html:has(dialog[open]) {
+      overflow: hidden;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      background:
+        radial-gradient(900px 420px at 88% -10%, rgba(104, 99, 241, 0.16), transparent 62%),
+        radial-gradient(760px 380px at -4% 12%, rgba(245, 187, 75, 0.08), transparent 56%),
+        linear-gradient(180deg, #14181c 0%, #0f1215 100%);
+      background-attachment: fixed;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body.is-card-dragging {
+      cursor: grabbing;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      color: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    ::selection {
+      background: rgba(245, 187, 75, 0.3);
+    }
+
+    .app {
+      width: min(1240px, 100%);
+      margin: 0 auto;
+      padding: clamp(18px, 2.8vw, 32px) clamp(14px, 2.8vw, 30px) 32px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px 24px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 1 1 300px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      display: flex;
+      flex: 0 0 auto;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      width: 44px;
+      height: 44px;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: linear-gradient(145deg, #252a30, #171b1f);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+    }
+
+    .brand-icon span {
+      display: block;
+      height: 5px;
+      border-radius: 4px;
+    }
+
+    .brand-icon span:nth-child(1) {
+      width: 100%;
+      background: #f0525b;
+    }
+
+    .brand-icon span:nth-child(2) {
+      width: 84%;
+      background: #f39a3d;
+    }
+
+    .brand-icon span:nth-child(3) {
+      width: 68%;
+      background: #6863f1;
+    }
+
+    .brand-icon span:nth-child(4) {
+      width: 52%;
+      background: #35c97b;
+    }
+
+    .title-block {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .board-title {
+      display: block;
+      width: 100%;
+      padding: 1px 2px 3px;
+      border: 0;
+      border-bottom: 1px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: clamp(24px, 3vw, 35px);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.15;
+      outline: none;
+      transition: border-color 0.16s ease;
+    }
+
+    .board-title::placeholder {
+      color: rgba(255, 255, 255, 0.32);
+    }
+
+    .board-title:hover {
+      border-bottom-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .board-title:focus,
+    .board-title:focus-visible {
+      border-bottom-color: var(--accent);
+      outline: none;
+      box-shadow: none;
+    }
+
+    .subtitle {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+      cursor: pointer;
+      transition:
+        background 0.16s ease,
+        border-color 0.16s ease,
+        color 0.16s ease,
+        transform 0.12s ease,
+        box-shadow 0.16s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--line-strong);
+      background: rgba(255, 255, 255, 0.075);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn svg {
+      flex: 0 0 auto;
+      width: 16px;
+      height: 16px;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: default;
+      transform: none;
+    }
+
+    .btn-primary {
+      border-color: rgba(255, 255, 255, 0.22);
+      background: linear-gradient(180deg, #ffd477 0%, #f3b640 100%);
+      color: var(--accent-ink);
+      box-shadow: 0 10px 26px rgba(245, 187, 75, 0.18);
+    }
+
+    .btn-primary:hover {
+      border-color: rgba(255, 255, 255, 0.3);
+      background: linear-gradient(180deg, #ffdd92 0%, #f7be4f 100%);
+    }
+
+    .btn-ghost {
+      background: transparent;
+    }
+
+    .btn-danger {
+      border-color: rgba(255, 123, 123, 0.3);
+      background: var(--danger-soft);
+      color: #ff9a9a;
+    }
+
+    .btn-danger:hover {
+      border-color: rgba(255, 123, 123, 0.45);
+      background: rgba(255, 107, 107, 0.16);
+    }
+
+    .btn-sm {
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+    }
+
+    .btn-sm svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .menu-wrap {
+      position: relative;
+    }
+
+    .menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      width: 198px;
+      max-width: calc(100vw - 24px);
+      padding: 6px;
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      background: #20252a;
+      box-shadow: var(--shadow);
+    }
+
+    .menu button {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 9px 10px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .menu button:hover {
+      background: rgba(255, 255, 255, 0.075);
+    }
+
+    .menu button svg {
+      flex: 0 0 auto;
+      width: 15px;
+      height: 15px;
+      color: var(--muted);
+    }
+
+    .menu .menu-danger {
+      color: #ff9797;
+    }
+
+    .menu .menu-danger svg {
+      color: #ff9797;
+    }
+
+    .menu hr {
+      width: 100%;
+      height: 1px;
+      margin: 4px 2px;
+      border: 0;
+      background: var(--line);
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 18px;
+      flex-wrap: wrap;
+      margin: 15px 0 13px;
+    }
+
+    .tips {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .tips-icon {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--faint);
+    }
+
+    .tips-icon svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    .save-state {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--faint);
+      font-size: 11px;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+
+    .save-state .dot {
+      flex: 0 0 auto;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--faint);
+    }
+
+    .save-state[data-state="saved"] {
+      color: var(--muted);
+    }
+
+    .save-state[data-state="saved"] .dot {
+      background: #4ed48c;
+    }
+
+    .save-state[data-state="saving"] .dot {
+      background: var(--accent);
+      animation: pulse 1s ease-in-out infinite;
+    }
+
+    .save-state[data-state="error"] {
+      border-color: rgba(255, 123, 123, 0.28);
+      color: #ff9a9a;
+    }
+
+    .save-state[data-state="error"] .dot {
+      background: var(--danger);
+    }
+
+    .board {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #24282d;
+      box-shadow: 0 20px 70px rgba(0, 0, 0, 0.24);
+    }
+
+    .board-empty {
+      padding: 36px 20px;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .tier-row {
+      display: grid;
+      grid-template-columns: var(--label-w) minmax(0, 1fr);
+      min-height: calc(var(--card-h) + 24px);
+    }
+
+    .tier-row + .tier-row {
+      border-top: 1px solid rgba(255, 255, 255, 0.065);
+    }
+
+    .tier-label {
+      position: relative;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      min-width: 0;
+      overflow: hidden;
+      background-color: var(--tier-color, #6863f1);
+      background-image: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.2) 0%,
+        rgba(255, 255, 255, 0) 55%,
+        rgba(0, 0, 0, 0.1) 100%
+      );
+    }
+
+    .tier-name {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-width: 0;
+      padding: 30px 10px 16px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--label-ink, #fff);
+      font-size: clamp(19px, 2.1vw, 26px);
+      font-weight: 800;
+      line-height: 1.14;
+      letter-spacing: 0.01em;
+      text-align: center;
+      overflow-wrap: anywhere;
+      cursor: pointer;
+      text-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.08),
+        0 2px 12px rgba(0, 0, 0, 0.16);
+      transition: background 0.16s ease;
+    }
+
+    .tier-name:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .tier-name:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: -5px;
+    }
+
+    .tier-actions {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 1px;
+      padding: 2px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.3);
+      opacity: 0;
+      transform: translateY(-2px);
+      transition:
+        opacity 0.16s ease,
+        transform 0.16s ease;
+    }
+
+    .tier-label:hover .tier-actions,
+    .tier-label:focus-within .tier-actions {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .tier-actions button {
+      display: grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .tier-actions button:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .tier-actions button:disabled {
+      opacity: 0.3;
+      cursor: default;
+      background: transparent;
+    }
+
+    .tier-actions svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    .tier-drop {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      min-height: calc(var(--card-h) + 24px);
+      padding: 12px 14px;
+      transition:
+        background 0.16s ease,
+        box-shadow 0.16s ease;
+    }
+
+    .tier-drop.is-drop-target {
+      background: rgba(245, 187, 75, 0.055);
+      box-shadow: inset 0 0 0 2px rgba(245, 187, 75, 0.55);
+    }
+
+    .tier-row.is-drop-target .tier-drop {
+      background: rgba(245, 187, 75, 0.055);
+      box-shadow: inset 0 0 0 2px rgba(245, 187, 75, 0.55);
+    }
+
+    .tier-row.is-drop-target .tier-label {
+      filter: brightness(1.06);
+    }
+
+    .drop-hint {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.2);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .card-list {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      align-content: center;
+      gap: var(--card-gap);
+      width: 100%;
+      min-height: var(--card-h);
+    }
+
+    .drop-marker {
+      position: absolute;
+      z-index: 4;
+      width: 4px;
+      border-radius: 99px;
+      background: var(--accent);
+      box-shadow:
+        0 0 0 1px rgba(245, 187, 75, 0.18),
+        0 0 18px rgba(245, 187, 75, 0.55);
+      pointer-events: none;
+      animation: markerPulse 1s ease-in-out infinite;
+    }
+
+    .card {
+      --card-color: #6863f1;
+      --card-ink: #fff;
+      position: relative;
+      flex: 0 0 auto;
+      width: var(--card-w);
+      height: var(--card-h);
+      overflow: hidden;
+      border-radius: 12px;
+      background: #fff;
+      color: #15181c;
+      box-shadow:
+        0 4px 10px rgba(0, 0, 0, 0.22),
+        0 0 0 1px rgba(255, 255, 255, 0.06);
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-user-drag: none;
+      touch-action: none;
+      outline: none;
+      transition:
+        transform 0.14s ease,
+        box-shadow 0.14s ease,
+        opacity 0.14s ease;
+    }
+
+    .card:hover {
+      z-index: 2;
+      transform: translateY(-2px);
+      box-shadow:
+        0 10px 22px rgba(0, 0, 0, 0.3),
+        0 0 0 1px rgba(255, 255, 255, 0.12);
+    }
+
+    .card:focus-visible {
+      z-index: 3;
+      box-shadow:
+        0 0 0 2px #fff,
+        0 0 0 4px var(--accent),
+        0 10px 22px rgba(0, 0, 0, 0.3);
+    }
+
+    .card:active {
+      cursor: grabbing;
+    }
+
+    .card.is-text {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 8px 7px;
+      background-color: var(--card-color);
+      background-image: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.16) 0%,
+        rgba(255, 255, 255, 0) 55%,
+        rgba(0, 0, 0, 0.1) 100%
+      );
+      color: var(--card-ink);
+      text-align: center;
+    }
+
+    .card.is-text .card-icon {
+      max-width: 100%;
+      overflow: hidden;
+      font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+      font-size: 22px;
+      line-height: 1;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.18));
+    }
+
+    .card.is-text .card-title {
+      display: -webkit-box;
+      max-width: 100%;
+      overflow: hidden;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.22;
+      overflow-wrap: anywhere;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+    }
+
+    .card.is-text .card-subtitle {
+      display: -webkit-box;
+      max-width: 100%;
+      overflow: hidden;
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1.25;
+      opacity: 0.82;
+      overflow-wrap: anywhere;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+
+    .card.is-text .card-title.is-placeholder,
+    .card.is-text .card-subtitle.is-placeholder {
+      opacity: 0.45;
+    }
+
+    .card.is-image {
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+    }
+
+    .card-media {
+      position: relative;
+      display: flex;
+      flex: 1 1 auto;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      overflow: hidden;
+      background: #f4f5f7;
+    }
+
+    .card-media img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      -webkit-user-drag: none;
+    }
+
+    .card-caption {
+      flex: 0 0 auto;
+      max-width: 100%;
+      padding: 4px 6px 5px;
+      overflow: hidden;
+      background: #fff;
+      color: #14171b;
+      font-size: 10.5px;
+      font-weight: 750;
+      line-height: 1.25;
+      text-align: center;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .card.is-image.no-caption .card-caption {
+      display: none;
+    }
+
+    .card.is-dragging {
+      opacity: 0.2;
+      pointer-events: none;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .drag-ghost {
+      position: fixed;
+      z-index: 9999;
+      margin: 0;
+      opacity: 0.96;
+      transform: rotate(-2deg) scale(1.03);
+      transform-origin: center center;
+      box-shadow:
+        0 22px 50px rgba(0, 0, 0, 0.55),
+        0 0 0 1px rgba(255, 255, 255, 0.16);
+      pointer-events: none;
+      cursor: grabbing;
+    }
+
+    .pool {
+      margin-top: 18px;
+      padding: 15px 16px 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012));
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.12);
+    }
+
+    .pool-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px 20px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .pool-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 750;
+      letter-spacing: 0.02em;
+    }
+
+    .pool-count {
+      display: inline-grid;
+      place-items: center;
+      min-width: 22px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .pool-hint {
+      color: var(--faint);
+      font-size: 11.5px;
+    }
+
+    .pool-drop {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-height: calc(var(--card-h) + 22px);
+      padding: 10px 12px;
+      border: 1px solid transparent;
+      border-radius: 14px;
+      transition:
+        background 0.16s ease,
+        box-shadow 0.16s ease,
+        border-color 0.16s ease;
+    }
+
+    .pool-drop.is-empty {
+      border: 1px dashed rgba(255, 255, 255, 0.14);
+      background: rgba(0, 0, 0, 0.12);
+    }
+
+    .pool-drop.is-drop-target {
+      border-color: transparent;
+      background: rgba(245, 187, 75, 0.055);
+      box-shadow: inset 0 0 0 2px rgba(245, 187, 75, 0.55);
+    }
+
+    .pool.is-drop-target .pool-drop {
+      border-color: transparent;
+      background: rgba(245, 187, 75, 0.055);
+      box-shadow: inset 0 0 0 2px rgba(245, 187, 75, 0.55);
+    }
+
+    .pool.is-drop-target .pool-empty {
+      opacity: 0.22;
+    }
+
+    .pool-list {
+      min-height: var(--card-h);
+    }
+
+    .pool-empty {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 18px;
+      pointer-events: none;
+      text-align: center;
+      transition: opacity 0.15s ease;
+    }
+
+    .pool-empty > * {
+      pointer-events: auto;
+    }
+
+    .pool-drop.is-drop-target .pool-empty {
+      opacity: 0.22;
+    }
+
+    .pool-empty-icon {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+    }
+
+    .pool-empty-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .pool-empty-title {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .pool-empty-desc {
+      max-width: 390px;
+      color: var(--faint);
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+
+    .pool-empty-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .footer {
+      margin-top: 16px;
+      color: var(--faint);
+      font-size: 11.5px;
+      text-align: center;
+    }
+
+    .file-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      visibility: hidden;
+      background: rgba(8, 10, 13, 0.76);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        opacity 0.15s ease,
+        visibility 0.15s ease;
+    }
+
+    body.is-file-dragging .file-overlay {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .file-overlay-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 36px 48px;
+      border: 1.5px dashed rgba(255, 255, 255, 0.35);
+      border-radius: 22px;
+      background: rgba(28, 32, 37, 0.9);
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .file-overlay-card svg {
+      width: 40px;
+      height: 40px;
+      color: var(--accent);
+    }
+
+    .file-overlay-card strong {
+      font-size: 18px;
+      font-weight: 750;
+    }
+
+    .file-overlay-card span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: min(92vw, 540px);
+      padding: 10px 12px 10px 14px;
+      visibility: hidden;
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      background: #2b3036;
+      color: var(--text);
+      font-size: 13px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 16px);
+      transition:
+        opacity 0.18s ease,
+        transform 0.18s ease,
+        visibility 0.18s ease;
+    }
+
+    .toast.is-visible {
+      visibility: visible;
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, 0);
+    }
+
+    .toast-action {
+      padding: 2px 4px;
+      border: 0;
+      background: transparent;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .dialog {
+      width: min(760px, calc(100vw - 28px));
+      max-height: calc(100dvh - 28px);
+      margin: auto;
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      border-radius: 22px;
+      background: #1d2125;
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+
+    .dialog-narrow {
+      width: min(500px, calc(100vw - 28px));
+    }
+
+    .dialog[open] {
+      display: block;
+      animation: dialogIn 0.18s ease-out;
+    }
+
+    .dialog::backdrop {
+      background: rgba(4, 6, 8, 0.72);
+      backdrop-filter: blur(7px);
+    }
+
+    .dialog form {
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100dvh - 32px);
+    }
+
+    .dialog-head {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .dialog-head h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 750;
+      letter-spacing: -0.01em;
+    }
+
+    .icon-btn {
+      display: grid;
+      flex: 0 0 auto;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text);
+    }
+
+    .icon-btn svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    .dialog-body {
+      flex: 1 1 auto;
+      padding: 20px;
+      overflow: auto;
+    }
+
+    .dialog-actions {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 14px 20px;
+      border-top: 1px solid var(--line);
+      background: rgba(0, 0, 0, 0.12);
+    }
+
+    .dialog-actions .spacer {
+      flex: 1 1 auto;
+    }
+
+    .card-form-grid {
+      display: grid;
+      grid-template-columns: 176px minmax(0, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .preview-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    .preview-label {
+      color: var(--faint);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+    }
+
+    .preview-card-wrap .card {
+      --card-w: 136px;
+      --card-h: 146px;
+      width: 136px;
+      height: 146px;
+      border-radius: 16px;
+      cursor: default;
+    }
+
+    .preview-card-wrap .card:hover {
+      transform: none;
+      box-shadow:
+        0 10px 26px rgba(0, 0, 0, 0.3),
+        0 0 0 1px rgba(255, 255, 255, 0.12);
+    }
+
+    .preview-card-wrap .card.is-text .card-title {
+      font-size: 16px;
+    }
+
+    .preview-card-wrap .card.is-text .card-icon {
+      font-size: 28px;
+    }
+
+    .preview-card-wrap .card.is-text .card-subtitle {
+      font-size: 11px;
+    }
+
+    .preview-card-wrap .card-caption {
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+
+    .preview-image-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      height: 100%;
+      background: #f3f4f6;
+      color: #8a929c;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .preview-image-empty svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .optional {
+      margin-left: 3px;
+      color: var(--faint);
+      font-size: 10.5px;
+      font-weight: 500;
+    }
+
+    .field input[type="text"],
+    .field select {
+      width: 100%;
+      height: 38px;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.18);
+      color: var(--text);
+      outline: none;
+      transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
+    }
+
+    .field input[type="text"]:focus,
+    .field select:focus {
+      border-color: rgba(245, 187, 75, 0.7);
+      box-shadow: 0 0 0 3px rgba(245, 187, 75, 0.12);
+    }
+
+    .field input::placeholder {
+      color: var(--faint);
+    }
+
+    .field.has-error input[type="text"],
+    .field.has-error select {
+      border-color: rgba(255, 107, 107, 0.6);
+    }
+
+    .field-error {
+      display: none;
+      color: var(--danger);
+      font-size: 11.5px;
+      line-height: 1.4;
+    }
+
+    .field.has-error .field-error {
+      display: block;
+    }
+
+    .segmented {
+      display: inline-flex;
+      gap: 2px;
+      margin-bottom: 14px;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.22);
+    }
+
+    .segmented button {
+      padding: 6px 15px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .segmented button[aria-pressed="true"] {
+      background: #343a41;
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .swatch {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border: 2px solid transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+      transition:
+        transform 0.12s ease,
+        border-color 0.12s ease;
+    }
+
+    .swatch:hover {
+      transform: translateY(-1px) scale(1.05);
+    }
+
+    .swatch[aria-pressed="true"] {
+      border-color: #fff;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.18);
+    }
+
+    .custom-color {
+      position: relative;
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border: 1px dashed rgba(255, 255, 255, 0.3);
+      border-radius: 8px;
+      background: conic-gradient(
+        from 0deg,
+        #f0525b,
+        #f39a3d,
+        #f2c94c,
+        #35c97b,
+        #2fc4c9,
+        #5b8ff9,
+        #6863f1,
+        #c05df5,
+        #f0525b
+      );
+      cursor: pointer;
+    }
+
+    .custom-color input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .custom-color span {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--picked-color, #1d2125);
+      box-shadow: 0 0 0 2px #1d2125;
+      pointer-events: none;
+    }
+
+    .icon-picks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 3px;
+    }
+
+    .icon-pick {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.03);
+      font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .icon-pick:hover {
+      border-color: var(--line-strong);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .field-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .image-note {
+      margin: 0;
+      color: var(--faint);
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+
+    .tier-preview {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 86px;
+      margin-bottom: 16px;
+      padding: 16px 20px;
+      overflow-wrap: anywhere;
+      border-radius: 14px;
+      background-color: var(--preview-color, #6863f1);
+      background-image: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.2),
+        rgba(255, 255, 255, 0) 55%,
+        rgba(0, 0, 0, 0.1)
+      );
+      color: var(--preview-ink, #fff);
+      font-size: 23px;
+      font-weight: 800;
+      line-height: 1.2;
+      text-align: center;
+    }
+
+    .confirm-message {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    @keyframes pulse {
+      0%,
+      100% {
+        opacity: 0.45;
+        transform: scale(0.9);
+      }
+      50% {
+        opacity: 1;
+        transform: scale(1.15);
+      }
+    }
+
+    @keyframes markerPulse {
+      0%,
+      100% {
+        opacity: 0.75;
+      }
+      50% {
+        opacity: 1;
+      }
+    }
+
+    @keyframes dialogIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      .tier-actions {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 900px) {
+      :root {
+        --card-w: 92px;
+        --card-h: 100px;
+        --label-w: 126px;
+        --card-gap: 9px;
+      }
+
+      .toolbar {
+        justify-content: flex-start;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .app {
+        padding-top: 16px;
+      }
+
+      .brand {
+        flex-basis: 100%;
+      }
+
+      .toolbar {
+        justify-content: flex-start;
+        width: 100%;
+      }
+
+      .toolbar .btn {
+        flex: 0 0 auto;
+      }
+
+      .status-row {
+        margin-top: 12px;
+      }
+
+      .tips {
+        align-items: flex-start;
+        font-size: 11.5px;
+      }
+
+      .card-form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .preview-col {
+        padding-top: 0;
+      }
+
+      .dialog-body {
+        padding: 16px;
+      }
+
+      .dialog-head {
+        padding: 15px 16px 12px;
+      }
+
+      .dialog-actions {
+        padding: 12px 16px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      :root {
+        --card-w: 82px;
+        --card-h: 90px;
+        --label-w: 96px;
+        --card-gap: 8px;
+      }
+
+      .tier-row,
+      .tier-drop {
+        min-height: calc(var(--card-h) + 20px);
+      }
+
+      .tier-name {
+        padding: 26px 6px 12px;
+        font-size: 17px;
+      }
+
+      .tier-actions {
+        top: 5px;
+        right: 5px;
+      }
+
+      .tier-actions button {
+        width: 20px;
+        height: 20px;
+      }
+
+      .tier-drop {
+        padding: 10px;
+      }
+
+      .card {
+        border-radius: 10px;
+      }
+
+      .card.is-text {
+        padding: 6px 5px;
+      }
+
+      .card.is-text .card-title {
+        font-size: 11.5px;
+      }
+
+      .card.is-text .card-icon {
+        font-size: 18px;
+      }
+
+      .card.is-text .card-subtitle {
+        font-size: 9px;
+      }
+
+      .card-caption {
+        padding: 3px 4px 4px;
+        font-size: 9.5px;
+      }
+
+      .pool {
+        padding: 12px;
+      }
+
+      .pool-drop {
+        padding: 9px;
+      }
+
+      .pool-empty {
+        padding: 12px;
+      }
+
+      .pool-empty-desc {
+        font-size: 10.5px;
+      }
+
+      .dialog {
+        width: calc(100vw - 20px);
+        max-height: calc(100dvh - 20px);
+        border-radius: 18px;
+      }
+
+      .dialog form {
+        max-height: calc(100dvh - 22px);
+      }
+
+      .field input[type="text"],
+      .field select {
+        height: 40px;
+        font-size: 16px;
+      }
+
+      .toast {
+        bottom: 14px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="title-block">
+          <input
+            id="boardTitle"
+            class="board-title"
+            type="text"
+            maxlength="48"
+            placeholder="给排名板起个名字"
+            aria-label="排名板标题"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <p class="subtitle">拖动卡片到分级里，做一张自己的排名表</p>
+        </div>
+      </div>
+      <div class="toolbar" role="toolbar" aria-label="排名板操作">
+        <button class="btn" type="button" data-action="add-tier" title="添加一个分级">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          <span>添加分级</span>
+        </button>
+        <button class="btn" type="button" data-action="import-images" title="从本机选择图片">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></svg>
+          <span>导入图片</span>
+        </button>
+        <button class="btn" type="button" data-action="new-card" title="手动制作一张文字卡片">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M12 8v8M8 12h8" /></svg>
+          <span>新建卡片</span>
+        </button>
+        <div class="menu-wrap">
+          <button
+            class="btn"
+            id="moreBtn"
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="moreMenu"
+            title="工程备份与清空"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
+            <span>更多</span>
+          </button>
+          <div class="menu" id="moreMenu" role="menu" hidden>
+            <button type="button" role="menuitem" data-action="export-project">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4" /><path d="M4 21h16" /></svg>
+              <span>导出工程（JSON）</span>
+            </button>
+            <button type="button" role="menuitem" data-action="import-project">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L8 8m4-4 4 4" /><path d="M4 21h16" /></svg>
+              <span>导入工程（JSON）</span>
+            </button>
+            <hr />
+            <button type="button" role="menuitem" class="menu-danger" data-action="clear-board">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6" /></svg>
+              <span>清空画布</span>
+            </button>
+          </div>
+        </div>
+        <button class="btn btn-primary" type="button" data-action="export-image" title="把当前排名板导出为 PNG 图片">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4" /><path d="M4 21h16" /></svg>
+          <span>导出图片</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="status-row">
+      <div class="tips">
+        <span class="tips-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7" /><circle cx="15" cy="6" r="1.7" /><circle cx="9" cy="12" r="1.7" /><circle cx="15" cy="12" r="1.7" /><circle cx="9" cy="18" r="1.7" /><circle cx="15" cy="18" r="1.7" /></svg>
+        </span>
+        <span>按住卡片拖到分级 · 点击卡片编辑 · 拖入图片文件即可导入</span>
+      </div>
+      <div class="save-state" id="saveState" data-state="loading" role="status" aria-live="polite">
+        <span class="dot"></span>
+        <span id="saveLabel">准备中</span>
+      </div>
+    </div>
+
+    <main id="stage">
+      <section class="board" id="board" aria-label="分级区域"></section>
+      <section class="pool" id="poolPanel" aria-label="未分级卡片" data-drop="__pool__">
+        <header class="pool-header">
+          <div class="pool-title">未分级卡片 <span class="pool-count" id="poolCount">0</span></div>
+          <div class="pool-hint">拖动卡片到上方分级；也可以把图片文件拖到页面任意位置</div>
+        </header>
+        <div class="pool-drop is-empty" id="poolDrop" data-drop="__pool__">
+          <div class="pool-empty" id="poolEmpty">
+            <div class="pool-empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></svg>
+            </div>
+            <div class="pool-empty-title">还没有卡片</div>
+            <div class="pool-empty-desc">把图片文件拖进这里，或手动建一张文字卡片。之后按住卡片就能拖到上方的分级里。</div>
+            <div class="pool-empty-actions">
+              <button class="btn btn-sm" type="button" data-action="import-images">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></svg>
+                <span>导入图片</span>
+              </button>
+              <button class="btn btn-sm" type="button" data-action="new-card">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M12 8v8M8 12h8" /></svg>
+                <span>新建卡片</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-list pool-list" id="poolList"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">卡片和图片只保存在这台设备上，不会上传到网络。</footer>
+  </div>
+
+  <div class="file-overlay" id="fileOverlay" aria-hidden="true">
+    <div class="file-overlay-card">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></svg>
+      <strong>松开即可导入图片</strong>
+      <span>图片会放进你松开的分级，或加入未分级卡片</span>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span id="toastMessage"></span>
+    <button class="toast-action" id="toastAction" type="button" hidden></button>
+  </div>
+
+  <input type="file" id="imageInput" accept="image/*" multiple hidden />
+  <input type="file" id="cardImageInput" accept="image/*" hidden />
+  <input type="file" id="projectInput" accept=".json,application/json" hidden />
+
+  <dialog class="dialog" id="cardDialog" aria-labelledby="cardDialogTitle">
+    <form id="cardForm" novalidate>
+      <div class="dialog-head">
+        <h2 id="cardDialogTitle">新建卡片</h2>
+        <button class="icon-btn" id="cardCloseBtn" type="button" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <div class="card-form-grid">
+          <div class="preview-col">
+            <div class="preview-label">卡片预览</div>
+            <div class="preview-card-wrap" id="cardPreviewWrap"></div>
+          </div>
+          <div class="form-col">
+            <div class="field" id="cardTitleField">
+              <label class="field-label" for="cardTitle">标题</label>
+              <input type="text" id="cardTitle" maxlength="40" placeholder="例如：选手名字" autocomplete="off" />
+              <div class="field-error" id="cardTitleError" role="alert"></div>
+            </div>
+            <div class="segmented" role="group" aria-label="卡片类型">
+              <button type="button" id="cardTypeText" aria-pressed="true">文字卡片</button>
+              <button type="button" id="cardTypeImage" aria-pressed="false">图片卡片</button>
+            </div>
+            <div id="cardTextFields">
+              <div class="field">
+                <label class="field-label" for="cardSubtitle">副标题 <span class="optional">可选</span></label>
+                <input type="text" id="cardSubtitle" maxlength="60" placeholder="补充说明或分数" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="cardIcon">图标 <span class="optional">可选</span></label>
+                <input type="text" id="cardIcon" maxlength="8" placeholder="粘贴一个 emoji，例如 ⭐" autocomplete="off" />
+                <div class="icon-picks" id="cardIconPicks" aria-label="常用图标"></div>
+              </div>
+              <div class="field">
+                <span class="field-label" id="cardColorLabel">颜色</span>
+                <div class="color-row">
+                  <div class="swatches" id="cardSwatches" role="group" aria-labelledby="cardColorLabel"></div>
+                  <label class="custom-color" title="自定义颜色">
+                    <input type="color" id="cardCustomColor" aria-label="自定义颜色" />
+                    <span aria-hidden="true"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div id="cardImageFields" hidden>
+              <div class="field" id="cardImageField">
+                <span class="field-label">图片</span>
+                <div class="field-actions">
+                  <button class="btn btn-sm" id="cardChooseImageBtn" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></svg>
+                    <span id="cardChooseImageLabel">选择图片</span>
+                  </button>
+                  <button class="btn btn-sm btn-ghost" id="cardRemoveImageBtn" type="button">移除图片</button>
+                </div>
+                <p class="image-note">支持 PNG、JPG、WebP、GIF、SVG，图片只保存在本机。选择图片后，卡片会以图片样式显示。</p>
+                <div class="field-error" id="cardImageError" role="alert"></div>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="cardTier">所在分级</label>
+              <select id="cardTier"></select>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn btn-danger" id="cardDeleteBtn" type="button" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6" /></svg>
+          <span>删除卡片</span>
+        </button>
+        <span class="spacer"></span>
+        <button class="btn btn-ghost" id="cardCancelBtn" type="button">取消</button>
+        <button class="btn btn-primary" id="cardSaveBtn" type="submit">创建卡片</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog dialog-narrow" id="tierDialog" aria-labelledby="tierDialogTitle">
+    <form id="tierForm" novalidate>
+      <div class="dialog-head">
+        <h2 id="tierDialogTitle">新建分级</h2>
+        <button class="icon-btn" id="tierCloseBtn" type="button" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <div class="tier-preview" id="tierPreview">新分级</div>
+        <div class="field" id="tierNameField">
+          <label class="field-label" for="tierName">分级名称</label>
+          <input type="text" id="tierName" maxlength="30" placeholder="例如：S、主力、待定" autocomplete="off" />
+          <div class="field-error" id="tierNameError" role="alert"></div>
+        </div>
+        <div class="field">
+          <span class="field-label" id="tierColorLabel">背景颜色</span>
+          <div class="color-row">
+            <div class="swatches" id="tierSwatches" role="group" aria-labelledby="tierColorLabel"></div>
+            <label class="custom-color" title="自定义颜色">
+              <input type="color" id="tierCustomColor" aria-label="自定义颜色" />
+              <span aria-hidden="true"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn btn-danger" id="tierDeleteBtn" type="button" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6" /></svg>
+          <span>删除分级</span>
+        </button>
+        <span class="spacer"></span>
+        <button class="btn btn-ghost" id="tierCancelBtn" type="button">取消</button>
+        <button class="btn btn-primary" id="tierSaveBtn" type="submit">创建分级</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog dialog-narrow" id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+    <form id="confirmForm">
+      <div class="dialog-head">
+        <h2 id="confirmTitle">确认</h2>
+        <button class="icon-btn" id="confirmCloseBtn" type="button" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <p class="confirm-message" id="confirmMessage"></p>
+      </div>
+      <div class="dialog-actions">
+        <span class="spacer"></span>
+        <button class="btn btn-ghost" id="confirmCancelBtn" type="button">取消</button>
+        <button class="btn btn-primary" id="confirmOkBtn" type="submit">确定</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const POOL = '__pool__';
+      const TITLE_MAX = 48;
+      const TIER_NAME_MAX = 30;
+      const CARD_TITLE_MAX = 40;
+      const CARD_SUBTITLE_MAX = 60;
+      const CARD_ICON_MAX = 8;
+      const DEFAULT_TITLE = '我的排名板';
+      const TIER_PALETTE = ['#f0525b', '#f39a3d', '#6863f1', '#35c97b', '#7b8794', '#5b8ff9', '#c05df5', '#f2c94c', '#2fc4c9', '#ff7aa8'];
+      const CARD_PALETTE = ['#6863f1', '#f0525b', '#f39a3d', '#35c97b', '#5b8ff9', '#c05df5', '#0ea5a4', '#d9468f', '#b45309', '#64748b'];
+      const EMOJI_PICKS = ['⭐', '🔥', '🏆', '🎯', '👑', '💎', '🎮', '🎵', '❤️', '⚡'];
+      const DEFAULT_TIERS = [
+        { name: 'S', color: '#f0525b' },
+        { name: 'A', color: '#f39a3d' },
+        { name: 'B', color: '#6863f1' },
+        { name: 'C', color: '#35c97b' },
+        { name: 'D', color: '#7b8794' },
+      ];
+      const SAVE_LABELS = {
+        loading: '准备中',
+        saving: '正在保存…',
+        saved: '已自动保存',
+        memory: '仅本次会话',
+        error: '保存失败',
+      };
+      const DB_NAME = 'alp0-tier-list-maker';
+      const DB_STORE = 'board';
+      const LOCAL_KEY = 'alp0-tier-list-maker-state';
+      const IMAGE_MAX_SIDE = 900;
+      const IMAGE_MAX_BYTES = 40 * 1024 * 1024;
+      const SVG_MAX_BYTES = 2 * 1024 * 1024;
+      const PROJECT_MAX_BYTES = 64 * 1024 * 1024;
+      const EXPORT_WIDTH = 1400;
+      const EXPORT_SCALE = 2;
+      const EXPORT_MAX_SIDE = 16384;
+      const EXPORT_FONT = '"Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif';
+      const EXPORT_EMOJI_FONT = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+
+      const svg = (content) =>
+        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${content}</svg>`;
+      const ICONS = {
+        plus: svg('<path d="M12 5v14M5 12h14" />'),
+        image: svg('<rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" />'),
+        newCard: svg('<rect x="3" y="3" width="18" height="18" rx="3" /><path d="M12 8v8M8 12h8" />'),
+        download: svg('<path d="M12 3v12m0 0-4-4m4 4 4-4" /><path d="M4 21h16" />'),
+        upload: svg('<path d="M12 16V4m0 0L8 8m4-4 4 4" /><path d="M4 21h16" />'),
+        trash: svg('<path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6" />'),
+        edit: svg('<path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />'),
+        up: svg('<path d="M12 19V5M5 12l7-7 7 7" />'),
+        down: svg('<path d="M12 5v14M5 12l7 7 7-7" />'),
+        close: svg('<path d="m6 6 12 12M18 6 6 18" />'),
+      };
+
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+
+      const els = {
+        boardTitle: $('#boardTitle'),
+        board: $('#board'),
+        poolDrop: $('#poolDrop'),
+        poolEmpty: $('#poolEmpty'),
+        poolList: $('#poolList'),
+        poolCount: $('#poolCount'),
+        stage: $('#stage'),
+        saveState: $('#saveState'),
+        saveLabel: $('#saveLabel'),
+        moreBtn: $('#moreBtn'),
+        moreMenu: $('#moreMenu'),
+        imageInput: $('#imageInput'),
+        cardImageInput: $('#cardImageInput'),
+        projectInput: $('#projectInput'),
+        fileOverlay: $('#fileOverlay'),
+        toast: $('#toast'),
+        toastMessage: $('#toastMessage'),
+        toastAction: $('#toastAction'),
+        cardDialog: $('#cardDialog'),
+        cardForm: $('#cardForm'),
+        cardDialogTitle: $('#cardDialogTitle'),
+        cardCloseBtn: $('#cardCloseBtn'),
+        cardPreviewWrap: $('#cardPreviewWrap'),
+        cardTitleField: $('#cardTitleField'),
+        cardTitle: $('#cardTitle'),
+        cardTitleError: $('#cardTitleError'),
+        cardTypeText: $('#cardTypeText'),
+        cardTypeImage: $('#cardTypeImage'),
+        cardTextFields: $('#cardTextFields'),
+        cardImageFields: $('#cardImageFields'),
+        cardSubtitle: $('#cardSubtitle'),
+        cardIcon: $('#cardIcon'),
+        cardIconPicks: $('#cardIconPicks'),
+        cardSwatches: $('#cardSwatches'),
+        cardCustomColor: $('#cardCustomColor'),
+        cardTier: $('#cardTier'),
+        cardChooseImageBtn: $('#cardChooseImageBtn'),
+        cardChooseImageLabel: $('#cardChooseImageLabel'),
+        cardRemoveImageBtn: $('#cardRemoveImageBtn'),
+        cardImageField: $('#cardImageField'),
+        cardImageError: $('#cardImageError'),
+        cardDeleteBtn: $('#cardDeleteBtn'),
+        cardCancelBtn: $('#cardCancelBtn'),
+        cardSaveBtn: $('#cardSaveBtn'),
+        tierDialog: $('#tierDialog'),
+        tierForm: $('#tierForm'),
+        tierDialogTitle: $('#tierDialogTitle'),
+        tierCloseBtn: $('#tierCloseBtn'),
+        tierPreview: $('#tierPreview'),
+        tierNameField: $('#tierNameField'),
+        tierName: $('#tierName'),
+        tierNameError: $('#tierNameError'),
+        tierSwatches: $('#tierSwatches'),
+        tierCustomColor: $('#tierCustomColor'),
+        tierDeleteBtn: $('#tierDeleteBtn'),
+        tierCancelBtn: $('#tierCancelBtn'),
+        tierSaveBtn: $('#tierSaveBtn'),
+        confirmDialog: $('#confirmDialog'),
+        confirmForm: $('#confirmForm'),
+        confirmTitle: $('#confirmTitle'),
+        confirmMessage: $('#confirmMessage'),
+        confirmCloseBtn: $('#confirmCloseBtn'),
+        confirmCancelBtn: $('#confirmCancelBtn'),
+        confirmOkBtn: $('#confirmOkBtn'),
+      };
+
+      function uid(prefix) {
+        const random =
+          globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function'
+            ? globalThis.crypto.randomUUID().replace(/-/g, '').slice(0, 10)
+            : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+        return `${prefix}-${random}`;
+      }
+
+      function cleanText(value, max) {
+        const chars = Array.from(String(value ?? '').trim());
+        return chars.slice(0, max).join('');
+      }
+
+      function normalizeHex(value) {
+        if (typeof value !== 'string') return null;
+        let hex = value.trim().toLowerCase();
+        if (/^#[0-9a-f]{3}$/.test(hex)) {
+          hex = `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`;
+        }
+        return /^#[0-9a-f]{6}$/.test(hex) ? hex : null;
+      }
+
+      function parseRgb(hex) {
+        const normalized = normalizeHex(hex) || '#6863f1';
+        return {
+          r: Number.parseInt(normalized.slice(1, 3), 16),
+          g: Number.parseInt(normalized.slice(3, 5), 16),
+          b: Number.parseInt(normalized.slice(5, 7), 16),
+        };
+      }
+
+      function inkFor(hex) {
+        const { r, g, b } = parseRgb(hex);
+        const linear = [r, g, b].map((channel) => {
+          const value = channel / 255;
+          return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+        });
+        const luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+        return luminance > 0.54 ? '#15181c' : '#ffffff';
+      }
+
+      function cssEscape(value) {
+        if (window.CSS && typeof window.CSS.escape === 'function') return window.CSS.escape(String(value));
+        return String(value).replace(/[^a-zA-Z0-9_-]/g, (character) => `\\${character}`);
+      }
+
+      function safeFileName(value, fallback = '排名板') {
+        const base = String(value ?? '')
+          .replace(/[\\/:*?"<>|]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .replace(/[. ]+$/g, '')
+          .trim()
+          .slice(0, 60);
+        return base || fallback;
+      }
+
+      function createDefaultState() {
+        return {
+          version: 1,
+          title: DEFAULT_TITLE,
+          tiers: DEFAULT_TIERS.map((tier) => ({
+            id: uid('tier'),
+            name: tier.name,
+            color: tier.color,
+            cardIds: [],
+          })),
+          pool: [],
+          cards: Object.create(null),
+        };
+      }
+
+      function normalizeState(raw) {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+        if (raw.version !== 1) return null;
+
+        const sourceCards =
+          raw.cards && typeof raw.cards === 'object' && !Array.isArray(raw.cards) ? raw.cards : {};
+        const cards = Object.create(null);
+        const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+        for (const [key, value] of Object.entries(sourceCards)) {
+          if (key === '__proto__' || key === 'prototype' || key === 'constructor') continue;
+          if (!value || typeof value !== 'object') continue;
+          const image =
+            typeof value.image === 'string' && /^data:image\/[^,]+,/i.test(value.image)
+              ? value.image
+              : null;
+          cards[key] = {
+            id: key,
+            title: cleanText(value.title, CARD_TITLE_MAX),
+            subtitle: cleanText(value.subtitle, CARD_SUBTITLE_MAX),
+            icon: cleanText(value.icon, CARD_ICON_MAX),
+            color: normalizeHex(value.color) || CARD_PALETTE[0],
+            image,
+          };
+        }
+
+        const rawTiers = Array.isArray(raw.tiers) ? raw.tiers : [];
+        if (!rawTiers.length) return null;
+        const usedTierIds = new Set();
+        const seenCards = new Set();
+        const tiers = [];
+        for (const rawTier of rawTiers) {
+          if (tiers.length >= 60) break;
+          if (!rawTier || typeof rawTier !== 'object') continue;
+          let id = typeof rawTier.id === 'string' ? rawTier.id.trim().slice(0, 80) : '';
+          if (!id) id = uid('tier');
+          while (usedTierIds.has(id)) id = uid('tier');
+          usedTierIds.add(id);
+          const name = cleanText(rawTier.name, TIER_NAME_MAX) || '未命名分级';
+          const color =
+            normalizeHex(rawTier.color) || TIER_PALETTE[tiers.length % TIER_PALETTE.length];
+          const cardIds = [];
+          if (Array.isArray(rawTier.cardIds)) {
+            for (const cardId of rawTier.cardIds) {
+              if (
+                typeof cardId !== 'string' ||
+                !hasOwn(cards, cardId) ||
+                seenCards.has(cardId)
+              ) {
+                continue;
+              }
+              seenCards.add(cardId);
+              cardIds.push(cardId);
+            }
+          }
+          tiers.push({ id, name, color, cardIds });
+        }
+        if (!tiers.length) return null;
+
+        const pool = [];
+        if (Array.isArray(raw.pool)) {
+          for (const cardId of raw.pool) {
+            if (
+              typeof cardId !== 'string' ||
+              !hasOwn(cards, cardId) ||
+              seenCards.has(cardId)
+            ) {
+              continue;
+            }
+            seenCards.add(cardId);
+            pool.push(cardId);
+          }
+        }
+        for (const id of Object.keys(cards)) {
+          if (!seenCards.has(id)) {
+            seenCards.add(id);
+            pool.push(id);
+          }
+        }
+        return {
+          version: 1,
+          title: typeof raw.title === 'string' ? cleanText(raw.title, TITLE_MAX) : DEFAULT_TITLE,
+          tiers,
+          pool,
+          cards,
+        };
+      }
+
+      function containerArray(container) {
+        if (container === POOL) return state.pool;
+        const tier = state.tiers.find((item) => item.id === container);
+        return tier ? tier.cardIds : null;
+      }
+
+      function insertCardAt(container, cardId, index) {
+        const array = containerArray(container) || state.pool;
+        const position = Math.max(
+          0,
+          Math.min(Number.isInteger(index) ? index : array.length, array.length),
+        );
+        array.splice(position, 0, cardId);
+      }
+
+      function removeCardFromContainers(cardId) {
+        state.pool = state.pool.filter((id) => id !== cardId);
+        for (const tier of state.tiers) {
+          tier.cardIds = tier.cardIds.filter((id) => id !== cardId);
+        }
+      }
+
+      function findCardLocation(cardId) {
+        const poolIndex = state.pool.indexOf(cardId);
+        if (poolIndex !== -1) return { container: POOL, index: poolIndex };
+        for (const tier of state.tiers) {
+          const index = tier.cardIds.indexOf(cardId);
+          if (index !== -1) return { container: tier.id, index };
+        }
+        return null;
+      }
+
+      function resolveContainer(container) {
+        if (container === POOL) return POOL;
+        return state.tiers.some((tier) => tier.id === container) ? container : POOL;
+      }
+
+      let state = createDefaultState();
+      let storageMode = 'memory';
+      let dbHandle = null;
+      let dirty = false;
+      let saveTimer = 0;
+      let writeInFlight = null;
+      let saveFailureNotified = false;
+      let toastTimer = 0;
+      let toastHandler = null;
+      let confirmResolver = null;
+      let fileDragDepth = 0;
+      let importBusy = false;
+      let stateEpoch = 0;
+
+      function openDatabase() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) {
+            reject(new Error('IndexedDB unavailable'));
+            return;
+          }
+          let request;
+          try {
+            request = window.indexedDB.open(DB_NAME, 1);
+          } catch (error) {
+            reject(error);
+            return;
+          }
+          request.onupgradeneeded = () => {
+            const database = request.result;
+            if (!database.objectStoreNames.contains(DB_STORE)) {
+              database.createObjectStore(DB_STORE);
+            }
+          };
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error || new Error('IndexedDB open failed'));
+          request.onblocked = () => reject(new Error('IndexedDB blocked'));
+        });
+      }
+
+      async function initStorage() {
+        try {
+          dbHandle = await openDatabase();
+          storageMode = 'indexeddb';
+          return;
+        } catch (error) {
+          dbHandle = null;
+        }
+        try {
+          const probe = '__alp0_tier_list_probe__';
+          window.localStorage.setItem(probe, '1');
+          window.localStorage.removeItem(probe);
+          storageMode = 'localstorage';
+        } catch (error) {
+          storageMode = 'memory';
+        }
+      }
+
+      function storageRequest(method, ...args) {
+        return new Promise((resolve, reject) => {
+          try {
+            const transaction = dbHandle.transaction(
+              DB_STORE,
+              method === 'get' ? 'readonly' : 'readwrite',
+            );
+            const store = transaction.objectStore(DB_STORE);
+            const request = store[method](...args);
+            let result;
+            request.onsuccess = () => {
+              result = request.result;
+            };
+            request.onerror = () =>
+              reject(request.error || new Error('IndexedDB request failed'));
+            transaction.oncomplete = () => resolve(result);
+            transaction.onerror = () =>
+              reject(transaction.error || new Error('IndexedDB transaction failed'));
+            transaction.onabort = () =>
+              reject(transaction.error || new Error('IndexedDB transaction aborted'));
+          } catch (error) {
+            reject(error);
+          }
+        });
+      }
+
+      async function loadStored() {
+        if (storageMode === 'indexeddb') {
+          const value = await storageRequest('get', 'state');
+          return value ? normalizeState(value) : null;
+        }
+        if (storageMode === 'localstorage') {
+          const raw = window.localStorage.getItem(LOCAL_KEY);
+          if (!raw) return null;
+          try {
+            return normalizeState(JSON.parse(raw));
+          } catch (error) {
+            return null;
+          }
+        }
+        return null;
+      }
+
+      async function writeStored() {
+        const snapshot = JSON.parse(JSON.stringify(state));
+        if (storageMode === 'indexeddb') {
+          await storageRequest('put', snapshot, 'state');
+          return;
+        }
+        if (storageMode === 'localstorage') {
+          window.localStorage.setItem(LOCAL_KEY, JSON.stringify(snapshot));
+        }
+      }
+
+      function setSaveStatus(status) {
+        els.saveState.dataset.state = status;
+        els.saveLabel.textContent = SAVE_LABELS[status] || '';
+      }
+
+      function scheduleSave(delay = 260) {
+        if (storageMode === 'memory') {
+          dirty = false;
+          setSaveStatus('memory');
+          return;
+        }
+        dirty = true;
+        setSaveStatus('saving');
+        if (saveTimer) clearTimeout(saveTimer);
+        saveTimer = window.setTimeout(() => {
+          saveTimer = 0;
+          void saveNow();
+        }, delay);
+      }
+
+      function saveNow() {
+        if (storageMode === 'memory') {
+          dirty = false;
+          setSaveStatus('memory');
+          return Promise.resolve();
+        }
+        dirty = true;
+        if (saveTimer) {
+          clearTimeout(saveTimer);
+          saveTimer = 0;
+        }
+        setSaveStatus('saving');
+        if (writeInFlight) return writeInFlight;
+
+        const run = (async () => {
+          let attempted = false;
+          while (dirty) {
+            dirty = false;
+            attempted = true;
+            try {
+              await writeStored();
+              saveFailureNotified = false;
+            } catch (error) {
+              console.error('保存失败', error);
+              dirty = true;
+              setSaveStatus('error');
+              if (!saveFailureNotified) {
+                saveFailureNotified = true;
+                showToast('自动保存失败：本地存储可能已满，请先导出工程备份。', {
+                  duration: 5000,
+                });
+              }
+              break;
+            }
+          }
+          if (attempted && !dirty) setSaveStatus('saved');
+        })();
+
+        writeInFlight = run.finally(() => {
+          writeInFlight = null;
+        });
+        return writeInFlight;
+      }
+
+      function flushScheduledSave() {
+        if (saveTimer) {
+          clearTimeout(saveTimer);
+          saveTimer = 0;
+        }
+        if (!dirty) return;
+        if (storageMode === 'memory') {
+          dirty = false;
+          setSaveStatus('memory');
+          return;
+        }
+        if (storageMode === 'localstorage') {
+          try {
+            window.localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+            dirty = false;
+            setSaveStatus('saved');
+          } catch (error) {
+            console.error('保存失败', error);
+            setSaveStatus('error');
+          }
+          return;
+        }
+        void saveNow();
+      }
+
+      function hideToast() {
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+          toastTimer = 0;
+        }
+        els.toast.classList.remove('is-visible');
+        els.toastAction.hidden = true;
+        els.toastAction.textContent = '';
+        toastHandler = null;
+      }
+
+      function showToast(message, options = {}) {
+        const { duration = 2600, actionLabel = '', onAction = null } = options;
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+          toastTimer = 0;
+        }
+        els.toastMessage.textContent = message;
+        if (actionLabel && typeof onAction === 'function') {
+          els.toastAction.hidden = false;
+          els.toastAction.textContent = actionLabel;
+          toastHandler = onAction;
+        } else {
+          els.toastAction.hidden = true;
+          els.toastAction.textContent = '';
+          toastHandler = null;
+        }
+        els.toast.classList.add('is-visible');
+        if (duration > 0) {
+          toastTimer = window.setTimeout(() => {
+            toastTimer = 0;
+            hideToast();
+          }, duration);
+        }
+      }
+
+      function confirmAction({ title, message, confirmLabel = '确定', danger = false }) {
+        if (confirmResolver) settleConfirm(false);
+        if (els.confirmDialog.open) return Promise.resolve(false);
+        els.confirmTitle.textContent = title;
+        els.confirmMessage.textContent = message;
+        els.confirmOkBtn.textContent = confirmLabel;
+        els.confirmOkBtn.classList.toggle('btn-danger', danger);
+        els.confirmOkBtn.classList.toggle('btn-primary', !danger);
+        els.confirmDialog.showModal();
+        return new Promise((resolve) => {
+          confirmResolver = resolve;
+        });
+      }
+
+      function settleConfirm(value) {
+        const resolve = confirmResolver;
+        confirmResolver = null;
+        if (els.confirmDialog.open) els.confirmDialog.close();
+        if (resolve) resolve(Boolean(value));
+      }
+
+      let cardDialogMode = 'create';
+      let editingCardId = null;
+      let pendingCardType = 'text';
+      let pendingCardImage = null;
+      let pendingCardImageBusy = false;
+      let selectedCardColor = CARD_PALETTE[0];
+      let cardImageLoadToken = 0;
+      let tierDialogMode = 'create';
+      let editingTierId = null;
+      let selectedTierColor = TIER_PALETTE[0];
+
+      function createCardElement(card, options = {}) {
+        const preview = options.preview === true;
+        const element = document.createElement('div');
+        const hasImage = Boolean(card.image);
+        element.className = `card ${hasImage ? 'is-image' : 'is-text'}`;
+
+        if (preview) {
+          element.classList.add('preview-card');
+          element.setAttribute('role', 'img');
+        } else {
+          element.dataset.cardId = card.id;
+          element.tabIndex = 0;
+          element.setAttribute('role', 'button');
+          element.setAttribute('aria-label', `编辑卡片：${card.title || '未命名卡片'}`);
+          if (card.title) element.title = card.title;
+        }
+
+        if (hasImage) {
+          const media = document.createElement('div');
+          media.className = 'card-media';
+          const image = document.createElement('img');
+          image.src = card.image;
+          image.alt = '';
+          image.draggable = false;
+          image.decoding = 'async';
+          media.append(image);
+          element.append(media);
+          if (card.title) {
+            const caption = document.createElement('div');
+            caption.className = 'card-caption';
+            caption.textContent = card.title;
+            element.append(caption);
+          } else {
+            element.classList.add('no-caption');
+          }
+        } else {
+          const color = card.color || CARD_PALETTE[0];
+          element.style.setProperty('--card-color', color);
+          element.style.setProperty('--card-ink', inkFor(color));
+          if (card.icon) {
+            const icon = document.createElement('div');
+            icon.className = 'card-icon';
+            icon.textContent = card.icon;
+            element.append(icon);
+          }
+          if (card.title || preview) {
+            const title = document.createElement('div');
+            title.className = 'card-title';
+            if (card.title) {
+              title.textContent = card.title;
+            } else {
+              title.textContent = '卡片标题';
+              title.classList.add('is-placeholder');
+            }
+            element.append(title);
+          }
+          if (card.subtitle) {
+            const subtitle = document.createElement('div');
+            subtitle.className = 'card-subtitle';
+            subtitle.textContent = card.subtitle;
+            element.append(subtitle);
+          }
+        }
+        return element;
+      }
+
+      function renderBoard() {
+        els.board.replaceChildren();
+        if (!state.tiers.length) {
+          const empty = document.createElement('div');
+          empty.className = 'board-empty';
+          empty.textContent = '还没有分级，点击「添加分级」开始。';
+          els.board.append(empty);
+          return;
+        }
+        state.tiers.forEach((tier, index) => {
+          const row = document.createElement('div');
+          row.className = 'tier-row';
+          row.dataset.tierId = tier.id;
+          row.dataset.drop = tier.id;
+
+          const label = document.createElement('div');
+          label.className = 'tier-label';
+          label.style.setProperty('--tier-color', tier.color);
+          label.style.setProperty('--label-ink', inkFor(tier.color));
+
+          const nameButton = document.createElement('button');
+          nameButton.type = 'button';
+          nameButton.className = 'tier-name';
+          nameButton.dataset.tierAction = 'edit';
+          nameButton.textContent = tier.name;
+          nameButton.title = '点击编辑分级';
+          nameButton.setAttribute(
+            'aria-label',
+            `编辑分级：${tier.name}（${tier.cardIds.length} 张卡片）`,
+          );
+
+          const actions = document.createElement('div');
+          actions.className = 'tier-actions';
+          const actionDefinitions = [
+            { action: 'edit', icon: 'edit', label: '编辑分级', disabled: false },
+            { action: 'up', icon: 'up', label: '上移分级', disabled: index === 0 },
+            {
+              action: 'down',
+              icon: 'down',
+              label: '下移分级',
+              disabled: index === state.tiers.length - 1,
+            },
+            {
+              action: 'delete',
+              icon: 'trash',
+              label: state.tiers.length <= 1 ? '至少保留一个分级' : '删除分级',
+              disabled: state.tiers.length <= 1,
+            },
+          ];
+          for (const definition of actionDefinitions) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.tierAction = definition.action;
+            button.title = definition.label;
+            button.setAttribute('aria-label', `${definition.label}：${tier.name}`);
+            button.disabled = definition.disabled;
+            button.innerHTML = ICONS[definition.icon];
+            actions.append(button);
+          }
+          label.append(nameButton, actions);
+
+          const drop = document.createElement('div');
+          drop.className = 'tier-drop';
+          drop.dataset.drop = tier.id;
+          if (!tier.cardIds.length) {
+            const hint = document.createElement('div');
+            hint.className = 'drop-hint';
+            hint.textContent = '拖到这里';
+            drop.append(hint);
+          }
+
+          const list = document.createElement('div');
+          list.className = 'card-list';
+          for (const cardId of tier.cardIds) {
+            const card = state.cards[cardId];
+            if (card) list.append(createCardElement(card));
+          }
+          drop.append(list);
+          row.append(label, drop);
+          els.board.append(row);
+        });
+      }
+
+      function renderPool() {
+        els.poolList.replaceChildren();
+        for (const cardId of state.pool) {
+          const card = state.cards[cardId];
+          if (card) els.poolList.append(createCardElement(card));
+        }
+        els.poolCount.textContent = String(state.pool.length);
+        els.poolEmpty.hidden = state.pool.length > 0;
+        els.poolDrop.classList.toggle('is-empty', state.pool.length === 0);
+      }
+
+      function renderAll() {
+        renderBoard();
+        renderPool();
+        if (document.activeElement !== els.boardTitle) {
+          els.boardTitle.value = state.title;
+        }
+        document.title = state.title.trim() || '排名板';
+      }
+
+      function scrollToCard(cardId) {
+        window.requestAnimationFrame(() => {
+          const card = els.stage.querySelector(
+            `.card[data-card-id="${cssEscape(cardId)}"]`,
+          );
+          if (card) {
+            card.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+          }
+        });
+      }
+
+      function scrollToTier(tierId) {
+        window.requestAnimationFrame(() => {
+          const row = els.board.querySelector(
+            `.tier-row[data-tier-id="${cssEscape(tierId)}"]`,
+          );
+          if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        });
+      }
+
+      function createSwatches(container, colors) {
+        container.replaceChildren();
+        for (const color of colors) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'swatch';
+          button.style.backgroundColor = color;
+          button.dataset.color = color;
+          button.title = color.toUpperCase();
+          button.setAttribute('aria-label', `颜色 ${color.toUpperCase()}`);
+          button.setAttribute('aria-pressed', 'false');
+          container.append(button);
+        }
+      }
+
+      function syncSwatches(container, selectedColor) {
+        for (const button of $$('.swatch', container)) {
+          button.setAttribute('aria-pressed', String(button.dataset.color === selectedColor));
+        }
+      }
+
+      function setCustomColorPicker(input, color) {
+        const normalized = normalizeHex(color) || CARD_PALETTE[0];
+        input.value = normalized;
+        const wrapper = input.closest('.custom-color');
+        if (wrapper) wrapper.style.setProperty('--picked-color', normalized);
+      }
+
+      function initIconPicks() {
+        els.cardIconPicks.replaceChildren();
+        for (const emoji of EMOJI_PICKS) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'icon-pick';
+          button.textContent = emoji;
+          button.title = `使用 ${emoji}`;
+          button.setAttribute('aria-label', `使用图标 ${emoji}`);
+          button.addEventListener('click', () => {
+            els.cardIcon.value = emoji;
+            updateCardPreview();
+          });
+          els.cardIconPicks.append(button);
+        }
+      }
+
+      function setFieldError(field, error, message) {
+        field.classList.add('has-error');
+        error.textContent = message;
+      }
+
+      function clearFieldError(field, error) {
+        field.classList.remove('has-error');
+        error.textContent = '';
+      }
+
+      function updateCardImageUi() {
+        const hasImage = Boolean(pendingCardImage);
+        els.cardChooseImageLabel.textContent = pendingCardImageBusy
+          ? '处理中…'
+          : hasImage
+            ? '更换图片'
+            : '选择图片';
+        els.cardChooseImageBtn.disabled = pendingCardImageBusy;
+        els.cardRemoveImageBtn.hidden = !hasImage || pendingCardImageBusy;
+        els.cardSaveBtn.disabled = pendingCardImageBusy;
+      }
+
+      function setCardType(type) {
+        pendingCardType = type === 'image' ? 'image' : 'text';
+        els.cardTypeText.setAttribute('aria-pressed', String(pendingCardType === 'text'));
+        els.cardTypeImage.setAttribute('aria-pressed', String(pendingCardType === 'image'));
+        els.cardTextFields.hidden = pendingCardType !== 'text';
+        els.cardImageFields.hidden = pendingCardType !== 'image';
+        clearFieldError(els.cardImageField, els.cardImageError);
+        updateCardImageUi();
+        updateCardPreview();
+      }
+
+      function updateCardPreview() {
+        els.cardPreviewWrap.replaceChildren();
+        const title = cleanText(els.cardTitle.value, CARD_TITLE_MAX);
+        const subtitle = cleanText(els.cardSubtitle.value, CARD_SUBTITLE_MAX);
+        const icon = cleanText(els.cardIcon.value, CARD_ICON_MAX);
+        if (pendingCardType === 'image' && !pendingCardImage) {
+          const placeholder = document.createElement('div');
+          placeholder.className = 'card is-image preview-card';
+          placeholder.setAttribute('role', 'img');
+          const media = document.createElement('div');
+          media.className = 'card-media';
+          const empty = document.createElement('div');
+          empty.className = 'preview-image-empty';
+          empty.innerHTML = `${ICONS.image}<span>还没有选择图片</span>`;
+          media.append(empty);
+          placeholder.append(media);
+          els.cardPreviewWrap.append(placeholder);
+          return;
+        }
+        const draft = {
+          id: 'preview',
+          title,
+          subtitle,
+          icon,
+          color: selectedCardColor,
+          image: pendingCardType === 'image' ? pendingCardImage : null,
+        };
+        els.cardPreviewWrap.append(createCardElement(draft, { preview: true }));
+      }
+
+      function fillCardTierOptions(selectedContainer) {
+        els.cardTier.replaceChildren();
+        const poolOption = document.createElement('option');
+        poolOption.value = POOL;
+        poolOption.textContent = '未分级';
+        els.cardTier.append(poolOption);
+        for (const tier of state.tiers) {
+          const option = document.createElement('option');
+          option.value = tier.id;
+          option.textContent = tier.name;
+          els.cardTier.append(option);
+        }
+        const resolved = selectedContainer && containerArray(selectedContainer) ? selectedContainer : POOL;
+        els.cardTier.value = resolved;
+      }
+
+      function focusCardDialogTitle() {
+        window.requestAnimationFrame(() => {
+          if (!els.cardDialog.open) return;
+          els.cardTitle.focus();
+          els.cardTitle.select();
+        });
+      }
+
+      function openNewCardDialog() {
+        setMoreMenuOpen(false);
+        cardDialogMode = 'create';
+        editingCardId = null;
+        cardImageLoadToken++;
+        pendingCardType = 'text';
+        pendingCardImage = null;
+        pendingCardImageBusy = false;
+        selectedCardColor = CARD_PALETTE[Object.keys(state.cards).length % CARD_PALETTE.length];
+        els.cardDialogTitle.textContent = '新建卡片';
+        els.cardSaveBtn.textContent = '创建卡片';
+        els.cardTitle.value = '';
+        els.cardSubtitle.value = '';
+        els.cardIcon.value = '';
+        els.cardDeleteBtn.hidden = true;
+        els.cardImageInput.value = '';
+        fillCardTierOptions(POOL);
+        clearFieldError(els.cardTitleField, els.cardTitleError);
+        clearFieldError(els.cardImageField, els.cardImageError);
+        syncSwatches(els.cardSwatches, selectedCardColor);
+        setCustomColorPicker(els.cardCustomColor, selectedCardColor);
+        setCardType('text');
+        els.cardDialog.showModal();
+        focusCardDialogTitle();
+      }
+
+      function openEditCardDialog(cardId) {
+        const card = state.cards[cardId];
+        if (!card) return;
+        setMoreMenuOpen(false);
+        cardDialogMode = 'edit';
+        editingCardId = cardId;
+        cardImageLoadToken++;
+        pendingCardImage = card.image || null;
+        pendingCardImageBusy = false;
+        selectedCardColor = normalizeHex(card.color) || CARD_PALETTE[0];
+        els.cardDialogTitle.textContent = '编辑卡片';
+        els.cardSaveBtn.textContent = '保存修改';
+        els.cardTitle.value = card.title;
+        els.cardSubtitle.value = card.subtitle;
+        els.cardIcon.value = card.icon;
+        els.cardDeleteBtn.hidden = false;
+        els.cardImageInput.value = '';
+        fillCardTierOptions(findCardLocation(cardId)?.container || POOL);
+        clearFieldError(els.cardTitleField, els.cardTitleError);
+        clearFieldError(els.cardImageField, els.cardImageError);
+        syncSwatches(els.cardSwatches, selectedCardColor);
+        setCustomColorPicker(els.cardCustomColor, selectedCardColor);
+        setCardType(card.image ? 'image' : 'text');
+        els.cardDialog.showModal();
+        focusCardDialogTitle();
+      }
+
+      function closeCardDialog() {
+        cardImageLoadToken++;
+        pendingCardImageBusy = false;
+        if (els.cardDialog.open) els.cardDialog.close();
+      }
+
+      function nextTierName() {
+        const names = new Set(state.tiers.map((tier) => tier.name));
+        if (!names.has('新分级')) return '新分级';
+        let number = 2;
+        while (names.has(`新分级 ${number}`)) number++;
+        return `新分级 ${number}`;
+      }
+
+      function updateTierPreview() {
+        const name = cleanText(els.tierName.value, TIER_NAME_MAX);
+        els.tierPreview.textContent = name || '分级名称';
+        els.tierPreview.style.setProperty('--preview-color', selectedTierColor);
+        els.tierPreview.style.setProperty('--preview-ink', inkFor(selectedTierColor));
+      }
+
+      function focusTierDialogName() {
+        window.requestAnimationFrame(() => {
+          if (!els.tierDialog.open) return;
+          els.tierName.focus();
+          els.tierName.select();
+        });
+      }
+
+      function openNewTierDialog() {
+        setMoreMenuOpen(false);
+        tierDialogMode = 'create';
+        editingTierId = null;
+        selectedTierColor = TIER_PALETTE[state.tiers.length % TIER_PALETTE.length];
+        els.tierDialogTitle.textContent = '新建分级';
+        els.tierSaveBtn.textContent = '创建分级';
+        els.tierDeleteBtn.hidden = true;
+        els.tierName.value = nextTierName();
+        clearFieldError(els.tierNameField, els.tierNameError);
+        syncSwatches(els.tierSwatches, selectedTierColor);
+        setCustomColorPicker(els.tierCustomColor, selectedTierColor);
+        updateTierPreview();
+        els.tierDialog.showModal();
+        focusTierDialogName();
+      }
+
+      function openEditTierDialog(tierId) {
+        const tier = state.tiers.find((item) => item.id === tierId);
+        if (!tier) return;
+        setMoreMenuOpen(false);
+        tierDialogMode = 'edit';
+        editingTierId = tierId;
+        selectedTierColor = normalizeHex(tier.color) || TIER_PALETTE[0];
+        els.tierDialogTitle.textContent = '编辑分级';
+        els.tierSaveBtn.textContent = '保存修改';
+        els.tierDeleteBtn.hidden = state.tiers.length <= 1;
+        els.tierName.value = tier.name;
+        clearFieldError(els.tierNameField, els.tierNameError);
+        syncSwatches(els.tierSwatches, selectedTierColor);
+        setCustomColorPicker(els.tierCustomColor, selectedTierColor);
+        updateTierPreview();
+        els.tierDialog.showModal();
+        focusTierDialogName();
+      }
+
+      function closeTierDialog() {
+        if (els.tierDialog.open) els.tierDialog.close();
+      }
+
+      function submitCardForm() {
+        const title = cleanText(els.cardTitle.value, CARD_TITLE_MAX);
+        clearFieldError(els.cardTitleField, els.cardTitleError);
+        clearFieldError(els.cardImageField, els.cardImageError);
+        if (pendingCardImageBusy) return;
+        if (pendingCardType === 'image' && !pendingCardImage) {
+          setFieldError(els.cardImageField, els.cardImageError, '请选择一张图片');
+          els.cardChooseImageBtn.focus();
+          return;
+        }
+        if (pendingCardType === 'text' && !title) {
+          setFieldError(els.cardTitleField, els.cardTitleError, '请输入卡片标题');
+          els.cardTitle.focus();
+          return;
+        }
+        const cardData = {
+          title,
+          subtitle: cleanText(els.cardSubtitle.value, CARD_SUBTITLE_MAX),
+          icon: cleanText(els.cardIcon.value, CARD_ICON_MAX),
+          color: normalizeHex(selectedCardColor) || CARD_PALETTE[0],
+          image: pendingCardType === 'image' ? pendingCardImage : null,
+        };
+
+        if (cardDialogMode === 'create') {
+          const id = uid('card');
+          state.cards[id] = { id, ...cardData };
+          const container = resolveContainer(els.cardTier.value);
+          const targetArray = containerArray(container);
+          insertCardAt(container, id, targetArray ? targetArray.length : 0);
+          closeCardDialog();
+          renderAll();
+          void saveNow();
+          showToast('已创建卡片');
+          scrollToCard(id);
+          return;
+        }
+
+        const card = editingCardId ? state.cards[editingCardId] : null;
+        if (!card || !editingCardId) {
+          closeCardDialog();
+          return;
+        }
+        Object.assign(card, cardData);
+        const newContainer = resolveContainer(els.cardTier.value);
+        const location = findCardLocation(editingCardId);
+        let moved = false;
+        if (!location) {
+          insertCardAt(newContainer, editingCardId, containerArray(newContainer)?.length ?? 0);
+          moved = true;
+        } else if (location.container !== newContainer) {
+          removeCardFromContainers(editingCardId);
+          insertCardAt(
+            newContainer,
+            editingCardId,
+            containerArray(newContainer)?.length ?? 0,
+          );
+          moved = true;
+        }
+        closeCardDialog();
+        renderAll();
+        void saveNow();
+        showToast(moved ? '卡片已移动并更新' : '卡片已更新');
+        scrollToCard(editingCardId);
+      }
+
+      function submitTierForm() {
+        const name = cleanText(els.tierName.value, TIER_NAME_MAX);
+        clearFieldError(els.tierNameField, els.tierNameError);
+        if (!name) {
+          setFieldError(els.tierNameField, els.tierNameError, '请输入分级名称');
+          els.tierName.focus();
+          return;
+        }
+        const color = normalizeHex(selectedTierColor) || TIER_PALETTE[0];
+        if (tierDialogMode === 'create') {
+          const tier = { id: uid('tier'), name, color, cardIds: [] };
+          state.tiers.push(tier);
+          closeTierDialog();
+          renderAll();
+          void saveNow();
+          showToast('已添加分级');
+          scrollToTier(tier.id);
+          return;
+        }
+        const tier = state.tiers.find((item) => item.id === editingTierId);
+        if (!tier) {
+          closeTierDialog();
+          return;
+        }
+        tier.name = name;
+        tier.color = color;
+        closeTierDialog();
+        renderAll();
+        void saveNow();
+        showToast('分级已更新');
+      }
+
+      function restoreSnapshot(snapshot) {
+        let restored = null;
+        try {
+          restored = normalizeState(JSON.parse(snapshot));
+        } catch (error) {
+          restored = null;
+        }
+        if (!restored) return;
+        state = restored;
+        stateEpoch++;
+        renderAll();
+        void saveNow();
+        showToast('已撤销');
+      }
+
+      function deleteCard(cardId) {
+        const card = state.cards[cardId];
+        if (!card) return;
+        const snapshot = JSON.stringify(state);
+        removeCardFromContainers(cardId);
+        delete state.cards[cardId];
+        stateEpoch++;
+        renderAll();
+        void saveNow();
+        showToast(`已删除卡片「${card.title || '未命名卡片'}」`, {
+          actionLabel: '撤销',
+          duration: 6500,
+          onAction: () => restoreSnapshot(snapshot),
+        });
+      }
+
+      function deleteTier(tierId) {
+        if (state.tiers.length <= 1) {
+          showToast('至少保留一个分级');
+          return;
+        }
+        const index = state.tiers.findIndex((tier) => tier.id === tierId);
+        if (index < 0) return;
+        const snapshot = JSON.stringify(state);
+        const [removed] = state.tiers.splice(index, 1);
+        if (removed.cardIds.length) state.pool.push(...removed.cardIds);
+        stateEpoch++;
+        renderAll();
+        void saveNow();
+        showToast(
+          `已删除分级「${removed.name}」${
+            removed.cardIds.length
+              ? `，${removed.cardIds.length} 张卡片已移回未分级`
+              : ''
+          }`,
+          {
+            actionLabel: '撤销',
+            duration: 6500,
+            onAction: () => restoreSnapshot(snapshot),
+          },
+        );
+      }
+
+      function moveTier(tierId, direction) {
+        const index = state.tiers.findIndex((tier) => tier.id === tierId);
+        const target = index + direction;
+        if (index < 0 || target < 0 || target >= state.tiers.length) return;
+        const [tier] = state.tiers.splice(index, 1);
+        state.tiers.splice(target, 0, tier);
+        renderAll();
+        void saveNow();
+      }
+
+      function isPristineBoard() {
+        if (Object.keys(state.cards).length) return false;
+        if (state.title.trim() !== DEFAULT_TITLE) return false;
+        if (state.tiers.length !== DEFAULT_TIERS.length) return false;
+        return state.tiers.every(
+          (tier, index) =>
+            tier.name === DEFAULT_TIERS[index].name &&
+            tier.color === DEFAULT_TIERS[index].color &&
+            tier.cardIds.length === 0,
+        );
+      }
+
+      async function clearBoard() {
+        if (isPristineBoard()) {
+          showToast('画布已经是空的');
+          return;
+        }
+        const confirmed = await confirmAction({
+          title: '清空画布',
+          message:
+            '这会删除所有卡片并恢复默认的 5 个分级，标题也会重置。此操作无法撤销，建议先导出工程备份。',
+          confirmLabel: '清空画布',
+          danger: true,
+        });
+        if (!confirmed) return;
+        state = createDefaultState();
+        stateEpoch++;
+        renderAll();
+        void saveNow();
+        showToast('画布已清空');
+      }
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        link.rel = 'noopener';
+        document.body.append(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 15000);
+      }
+
+      function exportProject() {
+        const payload = JSON.stringify({ app: 'alp0-tier-list-maker', ...state }, null, 2);
+        downloadBlob(
+          new Blob([payload], { type: 'application/json' }),
+          `${safeFileName(state.title, '排名板')}-排名工程.json`,
+        );
+        showToast('工程文件已导出');
+      }
+
+      async function importProjectFile(file) {
+        if (!file) return;
+        if (file.size > PROJECT_MAX_BYTES) {
+          showToast('工程文件过大（超过 64 MB）');
+          return;
+        }
+        let parsed;
+        try {
+          parsed = JSON.parse(await file.text());
+        } catch (error) {
+          showToast('导入失败：文件不是有效的 JSON');
+          return;
+        }
+        const imported = normalizeState(parsed);
+        if (!imported) {
+          showToast('导入失败：这不是排名板的工程文件');
+          return;
+        }
+        const confirmed = await confirmAction({
+          title: '导入工程',
+          message: '导入会替换当前排名板的所有分级、卡片和标题。确定继续吗？',
+          confirmLabel: '导入并替换',
+          danger: true,
+        });
+        if (!confirmed) return;
+        state = imported;
+        stateEpoch++;
+        renderAll();
+        void saveNow();
+        showToast('工程已导入');
+      }
+
+      function readFileAsDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = () => reject(new Error('图片文件读取失败'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function loadImageElement(source) {
+        return new Promise((resolve, reject) => {
+          const image = new Image();
+          image.decoding = 'async';
+          image.onload = () => resolve(image);
+          image.onerror = () => reject(new Error('图片内容无法读取'));
+          image.src = source;
+        });
+      }
+
+      function isImageFile(file) {
+        if (!file) return false;
+        return (
+          (typeof file.type === 'string' && file.type.startsWith('image/')) ||
+          /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(file.name || '')
+        );
+      }
+
+      async function imageFileToDataUrl(file) {
+        if (!file) throw new Error('没有选择图片');
+        if (file.size > IMAGE_MAX_BYTES) throw new Error('图片过大（超过 40 MB）');
+        const isSvg =
+          file.type === 'image/svg+xml' || /\.svg$/i.test(file.name || '');
+        if (isSvg) {
+          if (file.size > SVG_MAX_BYTES) throw new Error('SVG 图片超过 2 MB');
+          return await readFileAsDataUrl(file);
+        }
+        const objectUrl = URL.createObjectURL(file);
+        try {
+          const image = await loadImageElement(objectUrl);
+          const width = image.naturalWidth || image.width;
+          const height = image.naturalHeight || image.height;
+          if (!width || !height) throw new Error('无法读取图片尺寸');
+          const ratio = Math.min(1, IMAGE_MAX_SIDE / Math.max(width, height));
+          const outputWidth = Math.max(1, Math.round(width * ratio));
+          const outputHeight = Math.max(1, Math.round(height * ratio));
+          const canvas = document.createElement('canvas');
+          canvas.width = outputWidth;
+          canvas.height = outputHeight;
+          const context = canvas.getContext('2d');
+          if (!context) throw new Error('浏览器不支持图片处理');
+          context.imageSmoothingEnabled = true;
+          context.imageSmoothingQuality = 'high';
+          context.drawImage(image, 0, 0, outputWidth, outputHeight);
+          let dataUrl = '';
+          try {
+            dataUrl = canvas.toDataURL('image/webp', 0.86);
+          } catch (error) {
+            dataUrl = '';
+          }
+          if (!dataUrl.startsWith('data:image/')) {
+            try {
+              dataUrl = canvas.toDataURL('image/png');
+            } catch (error) {
+              dataUrl = '';
+            }
+          }
+          if (!dataUrl.startsWith('data:image/')) throw new Error('无法编码图片');
+          return dataUrl;
+        } finally {
+          URL.revokeObjectURL(objectUrl);
+        }
+      }
+
+      async function importImageFiles(files, container) {
+        if (importBusy) {
+          showToast('正在处理上一批图片，请稍候');
+          return;
+        }
+        const images = Array.from(files || []).filter(isImageFile);
+        if (!images.length) {
+          showToast('没有可导入的图片文件');
+          return;
+        }
+        importBusy = true;
+        const epochAtStart = stateEpoch;
+        showToast(`正在导入 ${images.length} 张图片…`, { duration: 0 });
+        const results = [];
+        let failed = 0;
+        for (const file of images) {
+          try {
+            const dataUrl = await imageFileToDataUrl(file);
+            const title =
+              cleanText((file.name || '').replace(/\.[^.]+$/, ''), CARD_TITLE_MAX) ||
+              '图片卡片';
+            results.push({ title, image: dataUrl });
+          } catch (error) {
+            failed++;
+          }
+        }
+        if (epochAtStart !== stateEpoch) {
+          importBusy = false;
+          showToast('导入已取消，排名板已发生变化');
+          return;
+        }
+        if (!results.length) {
+          importBusy = false;
+          showToast('未能导入图片，请检查文件格式或大小');
+          return;
+        }
+        const target = resolveContainer(container);
+        const targetArray = containerArray(target);
+        const baseIndex = Object.keys(state.cards).length;
+        results.forEach((result, index) => {
+          const id = uid('card');
+          state.cards[id] = {
+            id,
+            title: result.title,
+            subtitle: '',
+            icon: '',
+            color: CARD_PALETTE[(baseIndex + index) % CARD_PALETTE.length],
+            image: result.image,
+          };
+          targetArray.push(id);
+        });
+        importBusy = false;
+        renderAll();
+        void saveNow();
+        showToast(
+          `已导入 ${results.length} 张图片${failed ? `，${failed} 张无法读取` : ''}`,
+        );
+      }
+
+      async function handleCardImageFile(file) {
+        if (!file) return;
+        const token = ++cardImageLoadToken;
+        pendingCardImageBusy = true;
+        clearFieldError(els.cardImageField, els.cardImageError);
+        updateCardImageUi();
+        if (pendingCardType === 'image') updateCardPreview();
+        try {
+          const dataUrl = await imageFileToDataUrl(file);
+          if (token !== cardImageLoadToken || !els.cardDialog.open) return;
+          pendingCardImage = dataUrl;
+          if (pendingCardType === 'image') updateCardPreview();
+        } catch (error) {
+          if (token === cardImageLoadToken && els.cardDialog.open) {
+            setFieldError(
+              els.cardImageField,
+              els.cardImageError,
+              `无法使用这张图片：${error instanceof Error ? error.message : '读取失败'}`,
+            );
+          }
+        } finally {
+          if (token === cardImageLoadToken) {
+            pendingCardImageBusy = false;
+            updateCardImageUi();
+          }
+        }
+      }
+
+      function setMoreMenuOpen(open) {
+        const shouldOpen = Boolean(open);
+        els.moreMenu.hidden = !shouldOpen;
+        els.moreBtn.setAttribute('aria-expanded', String(shouldOpen));
+        if (!shouldOpen) return;
+        els.moreMenu.style.position = '';
+        els.moreMenu.style.top = '';
+        els.moreMenu.style.left = '';
+        els.moreMenu.style.right = '';
+        const margin = 12;
+        const buttonRect = els.moreBtn.getBoundingClientRect();
+        const menuRect = els.moreMenu.getBoundingClientRect();
+        let left = buttonRect.right - menuRect.width;
+        left = Math.min(left, window.innerWidth - margin - menuRect.width);
+        left = Math.max(left, margin);
+        els.moreMenu.style.position = 'fixed';
+        els.moreMenu.style.top = `${buttonRect.bottom + 8}px`;
+        els.moreMenu.style.left = `${left}px`;
+        els.moreMenu.style.right = 'auto';
+      }
+
+      const dragState = {
+        pending: null,
+        active: false,
+        pointerId: null,
+        cardId: null,
+        sourceEl: null,
+        ghost: null,
+        marker: null,
+        targetEl: null,
+        targetList: null,
+        targetContainer: null,
+        targetIndex: 0,
+        offsetX: 0,
+        offsetY: 0,
+        pointerX: 0,
+        pointerY: 0,
+        cardWidth: 0,
+        cardHeight: 0,
+        autoScrollFrame: 0,
+      };
+
+      function handleStagePointerDown(event) {
+        if (event.button !== 0 || event.isPrimary === false) return;
+        if (dragState.pending || dragState.active) return;
+        const target = event.target instanceof Element ? event.target : null;
+        const cardEl = target ? target.closest('.card[data-card-id]') : null;
+        if (!cardEl || !els.stage.contains(cardEl)) return;
+        event.preventDefault();
+        const rect = cardEl.getBoundingClientRect();
+        dragState.pending = {
+          pointerId: event.pointerId,
+          cardId: cardEl.dataset.cardId,
+          cardEl,
+          startX: event.clientX,
+          startY: event.clientY,
+          offsetX: event.clientX - rect.left,
+          offsetY: event.clientY - rect.top,
+          width: rect.width,
+          height: rect.height,
+        };
+        cardEl.focus({ preventScroll: true });
+        try {
+          cardEl.setPointerCapture(event.pointerId);
+        } catch (error) {
+          // Pointer capture is a progressive enhancement.
+        }
+        window.addEventListener('pointermove', handlePointerMove, { passive: false });
+        window.addEventListener('pointerup', handlePointerUp, { passive: false });
+        window.addEventListener('pointercancel', handlePointerCancel, { passive: false });
+      }
+
+      function handlePointerMove(event) {
+        if (dragState.active) {
+          if (event.pointerId !== dragState.pointerId) return;
+          event.preventDefault();
+          dragState.pointerX = event.clientX;
+          dragState.pointerY = event.clientY;
+          positionDragGhost();
+          updateDropTarget(event.clientX, event.clientY);
+          return;
+        }
+        if (!dragState.pending || event.pointerId !== dragState.pending.pointerId) return;
+        const pending = dragState.pending;
+        if (
+          Math.hypot(event.clientX - pending.startX, event.clientY - pending.startY) < 6
+        ) {
+          return;
+        }
+        event.preventDefault();
+        beginCardDrag(event);
+      }
+
+      function beginCardDrag(event) {
+        const pending = dragState.pending;
+        if (!pending) return;
+        const ghost = pending.cardEl.cloneNode(true);
+        ghost.classList.remove('is-dragging');
+        ghost.classList.add('drag-ghost');
+        ghost.removeAttribute('data-card-id');
+        ghost.removeAttribute('tabindex');
+        ghost.removeAttribute('role');
+        ghost.removeAttribute('aria-label');
+        ghost.removeAttribute('title');
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.style.width = `${pending.width}px`;
+        ghost.style.height = `${pending.height}px`;
+        ghost.style.left = '0px';
+        ghost.style.top = '0px';
+        document.body.append(ghost);
+        pending.cardEl.classList.add('is-dragging');
+
+        const marker = document.createElement('div');
+        marker.className = 'drop-marker';
+        marker.setAttribute('aria-hidden', 'true');
+
+        dragState.active = true;
+        dragState.pointerId = pending.pointerId;
+        dragState.cardId = pending.cardId;
+        dragState.sourceEl = pending.cardEl;
+        dragState.ghost = ghost;
+        dragState.marker = marker;
+        dragState.offsetX = pending.offsetX;
+        dragState.offsetY = pending.offsetY;
+        dragState.pointerX = event.clientX;
+        dragState.pointerY = event.clientY;
+        dragState.cardWidth = pending.width;
+        dragState.cardHeight = pending.height;
+        dragState.targetEl = null;
+        dragState.targetList = null;
+        dragState.targetContainer = null;
+        dragState.targetIndex = 0;
+        document.body.classList.add('is-card-dragging');
+        positionDragGhost();
+        updateDropTarget(event.clientX, event.clientY);
+        dragState.autoScrollFrame = window.requestAnimationFrame(autoScrollTick);
+      }
+
+      function positionDragGhost() {
+        if (!dragState.ghost) return;
+        dragState.ghost.style.left = `${dragState.pointerX - dragState.offsetX}px`;
+        dragState.ghost.style.top = `${dragState.pointerY - dragState.offsetY}px`;
+      }
+
+      function computeDropIndex(cards, clientX, clientY) {
+        let index = cards.length;
+        for (let i = 0; i < cards.length; i++) {
+          const rect = cards[i].getBoundingClientRect();
+          if (clientY < rect.top + rect.height * 0.28) {
+            index = i;
+            break;
+          }
+          if (
+            clientY <= rect.bottom - rect.height * 0.28 &&
+            clientX < rect.left + rect.width / 2
+          ) {
+            index = i;
+            break;
+          }
+        }
+        return index;
+      }
+
+      function positionDropMarker(cards, index, list) {
+        const marker = dragState.marker;
+        if (!marker) return;
+        if (marker.parentElement !== list) list.append(marker);
+        const listRect = list.getBoundingClientRect();
+        let left = 0;
+        let top = 0;
+        let height = dragState.cardHeight || 106;
+        if (!cards.length) {
+          left = Math.max(0, (listRect.width - 4) / 2);
+          top = Math.max(0, (listRect.height - height) / 2);
+        } else if (index < cards.length) {
+          const rect = cards[index].getBoundingClientRect();
+          left = rect.left - listRect.left - 3;
+          top = rect.top - listRect.top;
+          height = rect.height;
+        } else {
+          const rect = cards[cards.length - 1].getBoundingClientRect();
+          left = rect.right - listRect.left + 3;
+          top = rect.top - listRect.top;
+          height = rect.height;
+        }
+        marker.style.left = `${left}px`;
+        marker.style.top = `${top}px`;
+        marker.style.height = `${height}px`;
+      }
+
+      function clearDropTarget() {
+        if (dragState.targetEl) dragState.targetEl.classList.remove('is-drop-target');
+        dragState.targetEl = null;
+        dragState.targetList = null;
+        dragState.targetContainer = null;
+        dragState.targetIndex = 0;
+        if (dragState.marker && dragState.marker.parentElement) dragState.marker.remove();
+      }
+
+      function updateDropTarget(clientX, clientY) {
+        if (!dragState.active) return;
+        const under = document.elementFromPoint(clientX, clientY);
+        const target = under ? under.closest('[data-drop]') : null;
+        if (!target || !els.stage.contains(target)) {
+          clearDropTarget();
+          return;
+        }
+        const list = target.querySelector('.card-list');
+        if (!list) {
+          clearDropTarget();
+          return;
+        }
+        if (dragState.targetEl !== target) {
+          if (dragState.targetEl) dragState.targetEl.classList.remove('is-drop-target');
+          dragState.targetEl = target;
+          dragState.targetList = list;
+          target.classList.add('is-drop-target');
+        }
+        const cards = Array.from(list.querySelectorAll('.card[data-card-id]')).filter(
+          (element) => element !== dragState.sourceEl,
+        );
+        const index = computeDropIndex(cards, clientX, clientY);
+        dragState.targetContainer = target.dataset.drop;
+        dragState.targetIndex = index;
+        positionDropMarker(cards, index, list);
+      }
+
+      function autoScrollTick() {
+        if (!dragState.active) return;
+        const edge = 76;
+        let delta = 0;
+        if (dragState.pointerY < edge) {
+          delta = -Math.ceil(((edge - dragState.pointerY) / edge) * 14);
+        } else if (dragState.pointerY > window.innerHeight - edge) {
+          delta = Math.ceil(
+            ((dragState.pointerY - (window.innerHeight - edge)) / edge) * 14,
+          );
+        }
+        if (delta !== 0) {
+          const before = window.scrollY;
+          window.scrollBy(0, delta);
+          if (window.scrollY !== before) {
+            updateDropTarget(dragState.pointerX, dragState.pointerY);
+          }
+        }
+        dragState.autoScrollFrame = window.requestAnimationFrame(autoScrollTick);
+      }
+
+      function detachPointerListeners() {
+        window.removeEventListener('pointermove', handlePointerMove);
+        window.removeEventListener('pointerup', handlePointerUp);
+        window.removeEventListener('pointercancel', handlePointerCancel);
+      }
+
+      function cleanupDragVisuals() {
+        if (dragState.autoScrollFrame) {
+          window.cancelAnimationFrame(dragState.autoScrollFrame);
+          dragState.autoScrollFrame = 0;
+        }
+        if (dragState.targetEl) dragState.targetEl.classList.remove('is-drop-target');
+        if (dragState.ghost) dragState.ghost.remove();
+        if (dragState.marker) dragState.marker.remove();
+        if (dragState.sourceEl) dragState.sourceEl.classList.remove('is-dragging');
+        document.body.classList.remove('is-card-dragging');
+        if (dragState.sourceEl) {
+          try {
+            if (dragState.sourceEl.hasPointerCapture(dragState.pointerId)) {
+              dragState.sourceEl.releasePointerCapture(dragState.pointerId);
+            }
+          } catch (error) {
+            // The pointer may already be released.
+          }
+        }
+        dragState.active = false;
+        dragState.pointerId = null;
+        dragState.cardId = null;
+        dragState.sourceEl = null;
+        dragState.ghost = null;
+        dragState.marker = null;
+        dragState.targetEl = null;
+        dragState.targetList = null;
+        dragState.targetContainer = null;
+        dragState.targetIndex = 0;
+        dragState.pointerX = 0;
+        dragState.pointerY = 0;
+        dragState.offsetX = 0;
+        dragState.offsetY = 0;
+        dragState.cardWidth = 0;
+        dragState.cardHeight = 0;
+      }
+
+      function cleanupPendingPointer(pending) {
+        detachPointerListeners();
+        dragState.pending = null;
+        if (!pending || !pending.cardEl) return;
+        try {
+          if (pending.cardEl.hasPointerCapture(pending.pointerId)) {
+            pending.cardEl.releasePointerCapture(pending.pointerId);
+          }
+        } catch (error) {
+          // The pointer may already be released.
+        }
+      }
+
+      function cancelActiveDrag() {
+        cleanupDragVisuals();
+        detachPointerListeners();
+        dragState.pending = null;
+      }
+
+      function handlePointerUp(event) {
+        if (dragState.active) {
+          if (event.pointerId !== dragState.pointerId) return;
+          updateDropTarget(event.clientX, event.clientY);
+          const cardId = dragState.cardId;
+          const targetContainer = dragState.targetContainer;
+          const targetIndex = dragState.targetIndex;
+          const hasTarget = Boolean(targetContainer);
+          cleanupDragVisuals();
+          detachPointerListeners();
+          dragState.pending = null;
+          if (hasTarget && cardId) {
+            removeCardFromContainers(cardId);
+            insertCardAt(targetContainer, cardId, targetIndex);
+            renderAll();
+            void saveNow();
+          }
+          return;
+        }
+        const pending = dragState.pending;
+        if (!pending || event.pointerId !== pending.pointerId) return;
+        const cardId = pending.cardId;
+        cleanupPendingPointer(pending);
+        if (cardId) openEditCardDialog(cardId);
+      }
+
+      function handlePointerCancel(event) {
+        if (dragState.active) {
+          if (event.pointerId !== dragState.pointerId) return;
+          cancelActiveDrag();
+          return;
+        }
+        if (dragState.pending && event.pointerId === dragState.pending.pointerId) {
+          cleanupPendingPointer(dragState.pending);
+        }
+      }
+
+      function handleStageKeyDown(event) {
+        const target = event.target instanceof Element ? event.target : null;
+        const cardEl = target ? target.closest('.card[data-card-id]') : null;
+        if (!cardEl) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openEditCardDialog(cardEl.dataset.cardId);
+        }
+      }
+
+      function handleBoardClick(event) {
+        const target = event.target instanceof Element ? event.target : null;
+        const actionButton = target ? target.closest('[data-tier-action]') : null;
+        if (!actionButton) return;
+        const row = actionButton.closest('.tier-row');
+        const tierId = row ? row.dataset.tierId : null;
+        if (!tierId) return;
+        switch (actionButton.dataset.tierAction) {
+          case 'edit':
+            openEditTierDialog(tierId);
+            break;
+          case 'up':
+            moveTier(tierId, -1);
+            break;
+          case 'down':
+            moveTier(tierId, 1);
+            break;
+          case 'delete':
+            deleteTier(tierId);
+            break;
+          default:
+            break;
+        }
+      }
+
+      function handleAction(action) {
+        setMoreMenuOpen(false);
+        switch (action) {
+          case 'add-tier':
+            openNewTierDialog();
+            break;
+          case 'import-images':
+            if (importBusy) {
+              showToast('正在导入图片，请稍候');
+              break;
+            }
+            els.imageInput.click();
+            break;
+          case 'new-card':
+            openNewCardDialog();
+            break;
+          case 'export-image':
+            void exportBoardImage();
+            break;
+          case 'export-project':
+            exportProject();
+            break;
+          case 'import-project':
+            if (importBusy) {
+              showToast('正在导入图片，请稍候');
+              break;
+            }
+            els.projectInput.click();
+            break;
+          case 'clear-board':
+            if (importBusy) {
+              showToast('正在导入图片，请稍候');
+              break;
+            }
+            void clearBoard();
+            break;
+          default:
+            break;
+        }
+      }
+
+      function hasDraggedFiles(event) {
+        const types = event.dataTransfer && event.dataTransfer.types;
+        return Boolean(types && Array.from(types).includes('Files'));
+      }
+
+      function dialogIsOpen() {
+        return Boolean(document.querySelector('dialog[open]'));
+      }
+
+      function setFileDragOverlay(visible) {
+        const shouldShow = Boolean(visible);
+        document.body.classList.toggle('is-file-dragging', shouldShow);
+        els.fileOverlay.setAttribute('aria-hidden', String(!shouldShow));
+      }
+
+      function resetFileDrag() {
+        fileDragDepth = 0;
+        setFileDragOverlay(false);
+      }
+
+      function handleFileDragEnter(event) {
+        if (!hasDraggedFiles(event)) return;
+        if (dialogIsOpen()) return;
+        fileDragDepth++;
+        setFileDragOverlay(true);
+      }
+
+      function handleFileDragOver(event) {
+        if (!hasDraggedFiles(event)) return;
+        event.preventDefault();
+        if (event.dataTransfer) {
+          event.dataTransfer.dropEffect = dialogIsOpen() ? 'none' : 'copy';
+        }
+      }
+
+      function handleFileDragLeave(event) {
+        if (!hasDraggedFiles(event)) return;
+        fileDragDepth = Math.max(0, fileDragDepth - 1);
+        if (fileDragDepth === 0) setFileDragOverlay(false);
+      }
+
+      function handleFileDrop(event) {
+        if (!hasDraggedFiles(event)) return;
+        event.preventDefault();
+        const openDialog = dialogIsOpen();
+        resetFileDrag();
+        if (openDialog) return;
+        const files = Array.from((event.dataTransfer && event.dataTransfer.files) || []);
+        if (!files.length) return;
+        const target = event.target instanceof Element ? event.target.closest('[data-drop]') : null;
+        const container = target && target.dataset.drop ? target.dataset.drop : POOL;
+        void importImageFiles(files, container);
+      }
+
+      function roundRectPath(context, x, y, width, height, radius) {
+        const r = Math.min(radius, width / 2, height / 2);
+        context.beginPath();
+        context.moveTo(x + r, y);
+        context.arcTo(x + width, y, x + width, y + height, r);
+        context.arcTo(x + width, y + height, x, y + height, r);
+        context.arcTo(x, y + height, x, y, r);
+        context.arcTo(x, y, x + width, y, r);
+        context.closePath();
+      }
+
+      function wrapTextForCanvas(context, text, maxWidth, maxLines = 1) {
+        const normalized = String(text ?? '').replace(/\r/g, '').trim();
+        if (!normalized) return [];
+        const lines = [];
+        for (const paragraph of normalized.split('\n')) {
+          let line = '';
+          for (const character of Array.from(paragraph)) {
+            const test = line + character;
+            if (line && context.measureText(test).width > maxWidth) {
+              lines.push(line);
+              line = character;
+            } else {
+              line = test;
+            }
+          }
+          lines.push(line || ' ');
+        }
+        if (lines.length <= maxLines) return lines;
+        const trimmed = lines.slice(0, maxLines);
+        let last = trimmed[maxLines - 1];
+        while (
+          Array.from(last).length > 0 &&
+          context.measureText(`${last}…`).width > maxWidth
+        ) {
+          last = Array.from(last).slice(0, -1).join('');
+        }
+        trimmed[maxLines - 1] = `${last}…`;
+        return trimmed;
+      }
+
+      function loadExportImage(dataUrl) {
+        return new Promise((resolve) => {
+          const image = new Image();
+          image.onload = () => resolve(image);
+          image.onerror = () => resolve(null);
+          image.src = dataUrl;
+        });
+      }
+
+      function drawCardOnCanvas(context, card, x, y, width, height, image) {
+        const radius = 14;
+        if (card.image) {
+          context.save();
+          roundRectPath(context, x, y, width, height, radius);
+          context.clip();
+          context.fillStyle = '#ffffff';
+          context.fillRect(x, y, width, height);
+          const hasCaption = Boolean(card.title);
+          const captionHeight = hasCaption ? 32 : 0;
+          const mediaHeight = height - captionHeight;
+          context.fillStyle = '#f4f5f7';
+          context.fillRect(x, y, width, mediaHeight);
+          if (image && image.naturalWidth > 0 && image.naturalHeight > 0) {
+            const padding = 8;
+            const scale = Math.min(
+              (width - padding * 2) / image.naturalWidth,
+              (mediaHeight - padding * 2) / image.naturalHeight,
+            );
+            const drawWidth = image.naturalWidth * scale;
+            const drawHeight = image.naturalHeight * scale;
+            context.imageSmoothingEnabled = true;
+            context.imageSmoothingQuality = 'high';
+            context.drawImage(
+              image,
+              x + (width - drawWidth) / 2,
+              y + (mediaHeight - drawHeight) / 2,
+              drawWidth,
+              drawHeight,
+            );
+          } else {
+            context.fillStyle = '#8a929c';
+            context.font = `600 13px ${EXPORT_FONT}`;
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText('图片无法读取', x + width / 2, y + mediaHeight / 2);
+          }
+          if (hasCaption) {
+            context.fillStyle = '#ffffff';
+            context.fillRect(x, y + mediaHeight, width, captionHeight);
+            context.fillStyle = '#16191d';
+            context.font = `700 14px ${EXPORT_FONT}`;
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            const caption = wrapTextForCanvas(context, card.title, width - 16, 1)[0] || '';
+            context.fillText(
+              caption,
+              x + width / 2,
+              y + mediaHeight + captionHeight / 2 + 1,
+            );
+          }
+          context.restore();
+          roundRectPath(context, x, y, width, height, radius);
+          context.strokeStyle = 'rgba(0,0,0,.28)';
+          context.lineWidth = 1;
+          context.stroke();
+          return;
+        }
+
+        context.save();
+        roundRectPath(context, x, y, width, height, radius);
+        context.clip();
+        context.fillStyle = card.color;
+        context.fillRect(x, y, width, height);
+        const gradient = context.createLinearGradient(x, y, x + width, y + height);
+        gradient.addColorStop(0, 'rgba(255,255,255,.16)');
+        gradient.addColorStop(0.55, 'rgba(255,255,255,0)');
+        gradient.addColorStop(1, 'rgba(0,0,0,.1)');
+        context.fillStyle = gradient;
+        context.fillRect(x, y, width, height);
+        const ink = inkFor(card.color);
+        const centerX = x + width / 2;
+        const iconSize = card.icon ? 26 : 0;
+        const titleFontSize = 18;
+        const titleLineHeight = 21;
+        const subtitleFontSize = 12;
+        const subtitleLineHeight = 15;
+        context.font = `800 ${titleFontSize}px ${EXPORT_FONT}`;
+        const titleLines = card.title
+          ? wrapTextForCanvas(context, card.title, width - 22, 3)
+          : [];
+        context.font = `600 ${subtitleFontSize}px ${EXPORT_FONT}`;
+        const subtitleLines = card.subtitle
+          ? wrapTextForCanvas(context, card.subtitle, width - 22, 2)
+          : [];
+        const iconBlock = card.icon ? iconSize + 4 : 0;
+        const titleBlock = titleLines.length * titleLineHeight;
+        const subtitleBlock = subtitleLines.length
+          ? subtitleLines.length * subtitleLineHeight + 4
+          : 0;
+        let cursorY = y + (height - (iconBlock + titleBlock + subtitleBlock)) / 2;
+        if (card.icon) {
+          context.font = `${iconSize}px ${EXPORT_EMOJI_FONT}`;
+          context.fillStyle = ink;
+          context.textAlign = 'center';
+          context.textBaseline = 'middle';
+          context.fillText(card.icon, centerX, cursorY + iconSize / 2 + 2);
+          cursorY += iconBlock;
+        }
+        if (titleLines.length) {
+          context.font = `800 ${titleFontSize}px ${EXPORT_FONT}`;
+          context.fillStyle = ink;
+          context.textAlign = 'center';
+          context.textBaseline = 'middle';
+          titleLines.forEach((line, index) => {
+            context.fillText(
+              line,
+              centerX,
+              cursorY + titleLineHeight / 2 + index * titleLineHeight,
+            );
+          });
+          cursorY += titleBlock;
+        }
+        if (subtitleLines.length) {
+          cursorY += 4;
+          context.save();
+          context.globalAlpha = 0.82;
+          context.font = `600 ${subtitleFontSize}px ${EXPORT_FONT}`;
+          context.fillStyle = ink;
+          context.textAlign = 'center';
+          context.textBaseline = 'middle';
+          subtitleLines.forEach((line, index) => {
+            context.fillText(
+              line,
+              centerX,
+              cursorY + subtitleLineHeight / 2 + index * subtitleLineHeight,
+            );
+          });
+          context.restore();
+        }
+        context.restore();
+        roundRectPath(context, x, y, width, height, radius);
+        context.strokeStyle = 'rgba(0,0,0,.28)';
+        context.lineWidth = 1;
+        context.stroke();
+      }
+
+      async function renderBoardBlob() {
+        const workingState = JSON.parse(JSON.stringify(state));
+        const exportedTiers = workingState.tiers.map((tier) => ({ ...tier }));
+        if (workingState.pool.length) {
+          exportedTiers.push({
+            id: POOL,
+            name: '未分级',
+            color: '#6b7480',
+            cardIds: [...workingState.pool],
+          });
+        }
+
+        const width = EXPORT_WIDTH;
+        const padding = 56;
+        const boardWidth = width - padding * 2;
+        const labelWidth = 210;
+        const dropPadding = 22;
+        const cardWidth = 128;
+        const cardHeight = 138;
+        const cardGap = 14;
+        const minRowHeight = 150;
+        const titleFontSize = 36;
+        const titleLineHeight = 46;
+        const titleFont = `800 ${titleFontSize}px ${EXPORT_FONT}`;
+        const measureCanvas = document.createElement('canvas');
+        const measureContext = measureCanvas.getContext('2d');
+        if (!measureContext) throw new Error('浏览器不支持 Canvas');
+        const title = workingState.title.trim();
+        measureContext.font = titleFont;
+        const titleLines = title
+          ? wrapTextForCanvas(measureContext, title, boardWidth, 2)
+          : [];
+        const titleBlockHeight = titleLines.length
+          ? titleLines.length * titleLineHeight + 24
+          : 0;
+        const boardTop = padding + titleBlockHeight;
+        const usableWidth = boardWidth - labelWidth - dropPadding * 2;
+        const cardsPerRow = Math.max(
+          1,
+          Math.floor((usableWidth + cardGap) / (cardWidth + cardGap)),
+        );
+        const tierLayouts = exportedTiers.map((tier) => {
+          const cards = tier.cardIds
+            .map((cardId) => workingState.cards[cardId])
+            .filter(Boolean);
+          const rows = Math.max(1, Math.ceil(cards.length / cardsPerRow));
+          const rowHeight = Math.max(
+            minRowHeight,
+            dropPadding * 2 + rows * cardHeight + (rows - 1) * cardGap,
+          );
+          return { tier, cards, rowHeight };
+        });
+        const boardHeight = tierLayouts.reduce((total, item) => total + item.rowHeight, 0);
+        const height = boardTop + boardHeight + padding;
+        let exportScale = EXPORT_SCALE;
+        if (width * exportScale > EXPORT_MAX_SIDE) {
+          exportScale = EXPORT_MAX_SIDE / width;
+        }
+        if (height * exportScale > EXPORT_MAX_SIDE) {
+          exportScale = Math.min(exportScale, EXPORT_MAX_SIDE / height);
+        }
+        if (exportScale < 0.5) throw new Error('内容较多，无法导出为单张图片');
+
+        const imageEntries = await Promise.all(
+          Object.values(workingState.cards)
+            .filter((card) => card.image)
+            .map(async (card) => [card.id, await loadExportImage(card.image)]),
+        );
+        const images = new Map(imageEntries);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(width * exportScale));
+        canvas.height = Math.max(1, Math.round(height * exportScale));
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('浏览器不支持 Canvas');
+        context.scale(exportScale, exportScale);
+
+        const background = context.createLinearGradient(0, 0, 0, height);
+        background.addColorStop(0, '#14171b');
+        background.addColorStop(1, '#0e1013');
+        context.fillStyle = background;
+        context.fillRect(0, 0, width, height);
+        const glow = context.createRadialGradient(
+          width * 0.85,
+          0,
+          0,
+          width * 0.85,
+          0,
+          width * 0.62,
+        );
+        glow.addColorStop(0, 'rgba(104,99,241,.18)');
+        glow.addColorStop(1, 'rgba(104,99,241,0)');
+        context.fillStyle = glow;
+        context.fillRect(0, 0, width, height);
+
+        context.fillStyle = '#f2f4f7';
+        context.font = titleFont;
+        context.textAlign = 'center';
+        context.textBaseline = 'alphabetic';
+        titleLines.forEach((line, index) => {
+          context.fillText(
+            line,
+            width / 2,
+            padding + titleFontSize + index * titleLineHeight,
+          );
+        });
+
+        const boardX = padding;
+        const boardY = boardTop;
+        context.save();
+        roundRectPath(context, boardX, boardY, boardWidth, boardHeight, 20);
+        context.clip();
+        context.fillStyle = '#252a2f';
+        context.fillRect(boardX, boardY, boardWidth, boardHeight);
+        let rowY = boardY;
+        for (let tierIndex = 0; tierIndex < tierLayouts.length; tierIndex++) {
+          const { tier, cards, rowHeight } = tierLayouts[tierIndex];
+          context.fillStyle = '#282d32';
+          context.fillRect(boardX + labelWidth, rowY, boardWidth - labelWidth, rowHeight);
+          context.fillStyle = tier.color;
+          context.fillRect(boardX, rowY, labelWidth, rowHeight);
+          const labelGradient = context.createLinearGradient(
+            boardX,
+            rowY,
+            boardX + labelWidth,
+            rowY + rowHeight,
+          );
+          labelGradient.addColorStop(0, 'rgba(255,255,255,.2)');
+          labelGradient.addColorStop(0.55, 'rgba(255,255,255,0)');
+          labelGradient.addColorStop(1, 'rgba(0,0,0,.1)');
+          context.fillStyle = labelGradient;
+          context.fillRect(boardX, rowY, labelWidth, rowHeight);
+
+          context.font = `800 28px ${EXPORT_FONT}`;
+          context.fillStyle = inkFor(tier.color);
+          context.textAlign = 'center';
+          context.textBaseline = 'middle';
+          const nameLines = wrapTextForCanvas(context, tier.name, labelWidth - 28, 4);
+          const nameLineHeight = 34;
+          const nameStartY =
+            rowY + rowHeight / 2 - ((nameLines.length - 1) * nameLineHeight) / 2;
+          nameLines.forEach((line, index) => {
+            context.fillText(
+              line,
+              boardX + labelWidth / 2,
+              nameStartY + index * nameLineHeight,
+            );
+          });
+
+          if (cards.length) {
+            const rows = Math.ceil(cards.length / cardsPerRow);
+            const contentHeight = rows * cardHeight + (rows - 1) * cardGap;
+            const cardsStartX = boardX + labelWidth + dropPadding;
+            const cardsStartY = rowY + (rowHeight - contentHeight) / 2;
+            for (let i = 0; i < cards.length; i++) {
+              const column = i % cardsPerRow;
+              const row = Math.floor(i / cardsPerRow);
+              const cardX = cardsStartX + column * (cardWidth + cardGap);
+              const cardY = cardsStartY + row * (cardHeight + cardGap);
+              const card = cards[i];
+              drawCardOnCanvas(
+                context,
+                card,
+                cardX,
+                cardY,
+                cardWidth,
+                cardHeight,
+                images.get(card.id) || null,
+              );
+            }
+          }
+
+          if (tierIndex < tierLayouts.length - 1) {
+            context.fillStyle = 'rgba(255,255,255,.07)';
+            context.fillRect(boardX, rowY + rowHeight - 1, boardWidth, 1);
+          }
+          rowY += rowHeight;
+        }
+        context.restore();
+        roundRectPath(context, boardX, boardY, boardWidth, boardHeight, 20);
+        context.strokeStyle = 'rgba(255,255,255,.1)';
+        context.lineWidth = 1;
+        context.stroke();
+
+        return await new Promise((resolve, reject) => {
+          canvas.toBlob((blob) => {
+            if (blob) resolve(blob);
+            else reject(new Error('浏览器无法生成图片'));
+          }, 'image/png');
+        });
+      }
+
+      async function exportBoardImage() {
+        if (!Object.keys(state.cards).length) {
+          showToast('还没有卡片，先导入图片或新建卡片吧');
+          return;
+        }
+        const button = document.querySelector('[data-action="export-image"]');
+        if (button) button.disabled = true;
+        showToast('正在生成图片…', { duration: 0 });
+        try {
+          const blob = await renderBoardBlob();
+          downloadBlob(blob, `${safeFileName(state.title, '我的排名板')}-排名.png`);
+          showToast('排名图片已导出');
+        } catch (error) {
+          console.error(error);
+          showToast(`导出失败：${error instanceof Error ? error.message : '未知错误'}`);
+        } finally {
+          if (button) button.disabled = false;
+        }
+      }
+
+      async function boot() {
+        setSaveStatus('loading');
+        try {
+          await initStorage();
+          let stored = null;
+          try {
+            stored = await loadStored();
+          } catch (error) {
+            console.warn('读取本地保存失败', error);
+            if (storageMode !== 'memory') {
+              storageMode = 'memory';
+              dbHandle = null;
+            }
+          }
+          if (stored) state = stored;
+          renderAll();
+          if (storageMode === 'memory') {
+            setSaveStatus('memory');
+            showToast('当前环境不支持本地存储，修改只在本次会话有效。', {
+              duration: 5000,
+            });
+          } else if (stored) {
+            setSaveStatus('saved');
+          } else {
+            void saveNow();
+          }
+        } catch (error) {
+          console.error(error);
+          renderAll();
+          setSaveStatus('memory');
+          showToast('载入排名板失败，当前修改只在本次会话有效。', { duration: 5000 });
+        }
+      }
+
+      function handleDocumentKeyDown(event) {
+        if (event.key !== 'Escape') return;
+        if (dragState.active) {
+          event.preventDefault();
+          cancelActiveDrag();
+          return;
+        }
+        if (dragState.pending) {
+          event.preventDefault();
+          cleanupPendingPointer(dragState.pending);
+          return;
+        }
+        if (!els.moreMenu.hidden) {
+          event.preventDefault();
+          setMoreMenuOpen(false);
+          els.moreBtn.focus();
+        }
+      }
+
+      function handleWindowBlur() {
+        resetFileDrag();
+        if (dragState.active) cancelActiveDrag();
+        else if (dragState.pending) cleanupPendingPointer(dragState.pending);
+      }
+
+      function init() {
+        createSwatches(els.tierSwatches, TIER_PALETTE);
+        createSwatches(els.cardSwatches, CARD_PALETTE);
+        initIconPicks();
+        setCustomColorPicker(els.tierCustomColor, selectedTierColor);
+        setCustomColorPicker(els.cardCustomColor, selectedCardColor);
+        syncSwatches(els.tierSwatches, selectedTierColor);
+        syncSwatches(els.cardSwatches, selectedCardColor);
+
+        els.tierSwatches.addEventListener('click', (event) => {
+          const target = event.target instanceof Element ? event.target : null;
+          const button = target ? target.closest('.swatch') : null;
+          if (!button) return;
+          selectedTierColor = normalizeHex(button.dataset.color) || selectedTierColor;
+          syncSwatches(els.tierSwatches, selectedTierColor);
+          setCustomColorPicker(els.tierCustomColor, selectedTierColor);
+          updateTierPreview();
+        });
+
+        els.cardSwatches.addEventListener('click', (event) => {
+          const target = event.target instanceof Element ? event.target : null;
+          const button = target ? target.closest('.swatch') : null;
+          if (!button) return;
+          selectedCardColor = normalizeHex(button.dataset.color) || selectedCardColor;
+          syncSwatches(els.cardSwatches, selectedCardColor);
+          setCustomColorPicker(els.cardCustomColor, selectedCardColor);
+          updateCardPreview();
+        });
+
+        els.tierCustomColor.addEventListener('input', () => {
+          selectedTierColor =
+            normalizeHex(els.tierCustomColor.value) || selectedTierColor;
+          syncSwatches(els.tierSwatches, selectedTierColor);
+          setCustomColorPicker(els.tierCustomColor, selectedTierColor);
+          updateTierPreview();
+        });
+
+        els.cardCustomColor.addEventListener('input', () => {
+          selectedCardColor =
+            normalizeHex(els.cardCustomColor.value) || selectedCardColor;
+          syncSwatches(els.cardSwatches, selectedCardColor);
+          setCustomColorPicker(els.cardCustomColor, selectedCardColor);
+          updateCardPreview();
+        });
+
+        els.boardTitle.addEventListener('input', () => {
+          state.title = cleanText(els.boardTitle.value, TITLE_MAX);
+          document.title = state.title.trim() || '排名板';
+          scheduleSave();
+        });
+
+        els.boardTitle.addEventListener('blur', () => {
+          els.boardTitle.value = state.title;
+          flushScheduledSave();
+        });
+
+        for (const input of [els.cardTitle, els.cardSubtitle, els.cardIcon]) {
+          input.addEventListener('input', () => {
+            if (input === els.cardTitle) {
+              clearFieldError(els.cardTitleField, els.cardTitleError);
+            }
+            updateCardPreview();
+          });
+        }
+
+        els.cardTypeText.addEventListener('click', () => {
+          if (pendingCardType !== 'text') setCardType('text');
+        });
+        els.cardTypeImage.addEventListener('click', () => {
+          if (pendingCardType !== 'image') setCardType('image');
+        });
+        els.cardChooseImageBtn.addEventListener('click', () => {
+          if (!pendingCardImageBusy) els.cardImageInput.click();
+        });
+        els.cardRemoveImageBtn.addEventListener('click', () => {
+          if (pendingCardImageBusy) return;
+          cardImageLoadToken++;
+          pendingCardImage = null;
+          clearFieldError(els.cardImageField, els.cardImageError);
+          setCardType('text');
+        });
+
+        els.cardImageInput.addEventListener('change', () => {
+          const file = els.cardImageInput.files && els.cardImageInput.files[0];
+          els.cardImageInput.value = '';
+          if (file) void handleCardImageFile(file);
+        });
+
+        els.imageInput.addEventListener('change', () => {
+          const files = Array.from(els.imageInput.files || []);
+          els.imageInput.value = '';
+          if (files.length) void importImageFiles(files, POOL);
+        });
+
+        els.projectInput.addEventListener('change', () => {
+          const file = els.projectInput.files && els.projectInput.files[0];
+          els.projectInput.value = '';
+          if (file) void importProjectFile(file);
+        });
+
+        els.cardForm.addEventListener('submit', (event) => {
+          event.preventDefault();
+          submitCardForm();
+        });
+        els.tierForm.addEventListener('submit', (event) => {
+          event.preventDefault();
+          submitTierForm();
+        });
+
+        els.cardCloseBtn.addEventListener('click', closeCardDialog);
+        els.cardCancelBtn.addEventListener('click', closeCardDialog);
+        els.cardDeleteBtn.addEventListener('click', () => {
+          const cardId = editingCardId;
+          closeCardDialog();
+          if (cardId) deleteCard(cardId);
+        });
+        els.tierCloseBtn.addEventListener('click', closeTierDialog);
+        els.tierCancelBtn.addEventListener('click', closeTierDialog);
+        els.tierDeleteBtn.addEventListener('click', () => {
+          const tierId = editingTierId;
+          if (!tierId) return;
+          if (state.tiers.length <= 1) return;
+          closeTierDialog();
+          deleteTier(tierId);
+        });
+
+        els.cardDialog.addEventListener('close', () => {
+          cardImageLoadToken++;
+          pendingCardImageBusy = false;
+          els.cardImageInput.value = '';
+        });
+
+        for (const dialog of [els.cardDialog, els.tierDialog]) {
+          dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) dialog.close();
+          });
+        }
+
+        els.confirmForm.addEventListener('submit', (event) => {
+          event.preventDefault();
+          settleConfirm(true);
+        });
+        els.confirmCancelBtn.addEventListener('click', () => settleConfirm(false));
+        els.confirmCloseBtn.addEventListener('click', () => settleConfirm(false));
+        els.confirmDialog.addEventListener('cancel', (event) => {
+          event.preventDefault();
+          settleConfirm(false);
+        });
+        els.confirmDialog.addEventListener('close', () => {
+          if (!confirmResolver) return;
+          const resolve = confirmResolver;
+          confirmResolver = null;
+          resolve(false);
+        });
+        els.confirmDialog.addEventListener('click', (event) => {
+          if (event.target === els.confirmDialog) settleConfirm(false);
+        });
+
+        els.toastAction.addEventListener('click', () => {
+          const handler = toastHandler;
+          hideToast();
+          if (!handler) return;
+          try {
+            handler();
+          } catch (error) {
+            console.error(error);
+          }
+        });
+
+        els.moreBtn.addEventListener('click', () => {
+          setMoreMenuOpen(els.moreMenu.hidden);
+        });
+
+        document.addEventListener('click', (event) => {
+          const target = event.target instanceof Element ? event.target : null;
+          if (!target) return;
+          const actionButton = target.closest('[data-action]');
+          if (actionButton) handleAction(actionButton.dataset.action);
+          if (!target.closest('.menu-wrap')) setMoreMenuOpen(false);
+        });
+
+        els.board.addEventListener('click', handleBoardClick);
+        els.stage.addEventListener('pointerdown', handleStagePointerDown);
+        els.stage.addEventListener('keydown', handleStageKeyDown);
+        els.stage.addEventListener('dragstart', (event) => {
+          const target = event.target instanceof Element ? event.target : null;
+          if (target && target.closest('.card')) event.preventDefault();
+        });
+
+        window.addEventListener('dragenter', handleFileDragEnter);
+        window.addEventListener('dragover', handleFileDragOver);
+        window.addEventListener('dragleave', handleFileDragLeave);
+        window.addEventListener('drop', handleFileDrop);
+        window.addEventListener('dragend', resetFileDrag);
+        window.addEventListener('blur', handleWindowBlur);
+        window.addEventListener('resize', () => {
+          if (!els.moreMenu.hidden) setMoreMenuOpen(false);
+        });
+        window.addEventListener(
+          'scroll',
+          () => {
+            if (!els.moreMenu.hidden) setMoreMenuOpen(false);
+          },
+          { passive: true },
+        );
+
+        document.addEventListener('keydown', handleDocumentKeyDown);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') flushScheduledSave();
+        });
+        window.addEventListener('pagehide', flushScheduledSave);
+
+        renderAll();
+        setSaveStatus('loading');
+        void boot();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

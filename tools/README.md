@@ -5,7 +5,8 @@
 当前工具源：
 
 - `malody-4k-v3-acc/`：Malody 4K V3 段位 ACC 计算器；
-- `checkin-reminder-stats/`：签到提醒统计。
+- `checkin-reminder-stats/`：签到提醒统计；
+- `tier-list-maker/`：自定义排名板，支持拖拽卡片、导入图片、手动建卡与导出图片。
 
 每个工具一个目录，目录名必须等于 `tool.json` 中的 `id`：
 

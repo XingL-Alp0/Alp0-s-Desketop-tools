@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "tier-list-maker",
+  "name": "排名板",
+  "version": "1.0.0",
+  "format": "html",
+  "category": "productivity",
+  "tags": ["排名", "tier-list", "拖拽", "图片", "卡片"],
+  "summary": "自定义分级，拖拽卡片完成排名；支持导入图片、手动制作卡片和导出图片。",
+  "description": "自定义分级名称、颜色与数量，把图片或文字卡片从卡片池拖入任意分级。可以一次导入多张图片，也可以手动创建带标题、副标题、图标和颜色的文字卡片；支持编辑卡片与分级、工程备份恢复，以及把排名板导出为 PNG 图片。卡片和图片只保存在本机。",
+  "author": "Alp0",
+  "license": "UNLICENSED",
+  "entry": "index.html",
+  "minToolboxVersion": "0.1.0",
+  "permissions": ["downloads"]
+}

@@ -174,10 +174,11 @@ Release。GitHub Releases 本身没有 label 字段，所以“分类标签”�
 
 ## 制作与发布工具
 
-仓库当前包含两个工具源，放在 `tools/`：
+仓库当前包含三个工具源，放在 `tools/`：
 
 - `tools/malody-4k-v3-acc/`：Malody 4K V3 段位 ACC 计算器；
-- `tools/checkin-reminder-stats/`：签到提醒统计。
+- `tools/checkin-reminder-stats/`：签到提醒统计；
+- `tools/tier-list-maker/`：自定义分级、拖拽卡片并导出图片的排名板。
 
 `tools/` 只放源目录，`templates/` 放可复制的模板；应用 bundler 不会扫描或打包它们，只有发布后的 Release
 才会出现在「发现工具」中。
@@ -212,7 +213,7 @@ apps/desktop/              Electron 主进程、preload 与原生 Release 下载
 packages/tool-core/        平台无关规范层：schema、SemVer、打包、Release 解析、JSON Schema
 scripts/                   校验、构建、发布 CLI
 templates/                 HTML 与 ZIP 工具模板
-tools/                     工具源（当前：Malody ACC、签到提醒统计）
+tools/                     工具源（当前：Malody ACC、签到提醒统计、排名板）
 docs/                      工具规范、发布流程、架构说明、截图
 .github/workflows/         CI 与手动发布工作流
 ```
